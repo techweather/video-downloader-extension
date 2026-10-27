@@ -33,3 +33,4 @@ dist/
 # Xcode per-user state
 xcuserdata/
 *.xcworkspace/xcuserdata/
+.STATUS.md.bak
