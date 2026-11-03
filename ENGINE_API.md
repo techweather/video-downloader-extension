@@ -36,7 +36,8 @@ When the Qt window runs instead (`native_app.py`), there is no engine: `/app/…
   "can_convert": false,           // finished file is still WebM/VP9/AV1
   "created_at": 1792008526.29,
   "finished_at": null,
-  "in_list": true                 // false once cleared; the library keeps it
+  "in_list": true,                // false once cleared; the library keeps it
+  "project_id": 3                 // the project current when it was asked for, or null
 }
 ```
 
@@ -48,15 +49,25 @@ When the Qt window runs instead (`native_app.py`), there is no engine: `/app/…
   "from_playlist": false }
 ```
 
-**Library entry** — a finished, skipped or failed download, kept after clearing. Same fields as a job minus the live ones, plus `exists` (is the file still on disk).
+**Library entry** — a finished, skipped or failed download, kept after clearing. Same fields as a job minus the live ones (`project_id` included), plus `exists` (is the file still on disk).
 
-**Settings** — `encode_vp9`, `keep_original`, `organize_by_platform`, `metadata_option` (`none` | `embedded` | `sidecar`), `use_custom_location`, `custom_location`, and read-only `save_path`, `default_save_path`. Stored in `~/.dlwithit_settings.json`, shared with the Qt app.
+**Project** — a named folder for one job's reference. While a project is current, every new download (pasted links, the extension, picker choices) saves into its folder; "organize by site" subfolders still apply inside it. A job keeps the project it was created under, so switching mid-download moves nothing, and Retry goes back to the same folder.
+
+```json
+{ "id": 3, "name": "Nike Spring", "folder": "/Users/…/Downloads/dlwithit/Nike Spring",
+  "created_at": 1793700000.0, "last_used_at": 1793700000.0,
+  "count": 12 }                    // downloads recorded under it
+```
+
+Names are cleaned up to be safe folder names (no `/ \ : * ? " < > |`, no leading dots, at most 80 characters) and must be unique, ignoring case. The folder is `<base_save_path>/<name>`, made at creation and stored, so changing the save folder later doesn't move a project. Closing, switching and deleting never touch files on disk; deleting a project keeps its downloads in the library under no project. Renaming renames the folder too (refused while one of its downloads is running, or if another folder already has that name) and library paths inside it follow.
+
+**Settings** — `encode_vp9`, `keep_original`, `organize_by_platform`, `metadata_option` (`none` | `embedded` | `sidecar`), `use_custom_location`, `custom_location`, and read-only `save_path` (where the next download goes: the project folder when one is current), `base_save_path` (the save folder without a project), `default_save_path`, `current_project` (a project, or null). Stored in `~/.dlwithit_settings.json`, shared with the Qt app; the current project is kept there as `current_project` (its id).
 
 ## Endpoints (all need the token)
 
 | Method | Path | Body | Returns |
 |---|---|---|---|
-| GET | `/app/state` | | `{jobs, picks, settings, version, ytdlp_version}` |
+| GET | `/app/state` | | `{jobs, picks, settings, projects, version, ytdlp_version}` |
 | GET | `/app/events` | | Server-Sent Events, see below |
 | GET | `/app/jobs` | | jobs in the list, newest first |
 | POST | `/app/jobs` | `{url}` | `{status: "queued", job_id}` · 400 with a user-facing `error` when there's no media |
@@ -68,9 +79,16 @@ When the Qt window runs instead (`native_app.py`), there is no engine: `/app/…
 | POST | `/app/jobs/clear-finished` | | `{removed: [ids]}` |
 | POST | `/app/picks/<id>` | `{indices: [0, 2]}` | `{job_ids}` |
 | DELETE | `/app/picks/<id>` | | `{dismissed}` |
-| GET | `/app/library?source=&state=&limit=` | | entries, newest first |
+| GET | `/app/library?source=&state=&project=&limit=` | | entries, newest first (`project`: a project id) |
 | GET | `/app/library/sources` | | `[{source, count}]` |
+| POST | `/app/library/remove-missing` | | `{removed: [ids]}` — forgets entries whose file is gone |
+| PATCH | `/app/library/<id>` | `{file_path}` | entry — the file was found somewhere new |
 | DELETE | `/app/library/<id>` | | `{ok}` — forgets the entry, never the file |
+| GET | `/app/projects` | | projects, most recently used first |
+| POST | `/app/projects` | `{name}` | project — makes its folder and makes it current · 400 on an empty or taken name |
+| POST | `/app/projects/current` | `{id}` (or `{id: null}` for No Project) | settings · 404 for an unknown id |
+| PATCH | `/app/projects/<id>` | `{name}` | project — renamed, folder too · 400 when refused |
+| DELETE | `/app/projects/<id>` | | `{ok}` — forgets it (back to No Project if it was current); files untouched |
 | GET | `/app/settings` | | settings |
 | PATCH | `/app/settings` | any subset of the writable settings | settings · 400 on unknown keys or bad values (nothing saved) |
 | GET | `/app/updates` | | `{app_version, latest_app_version, app_update_available, release_url, ytdlp_version, latest_ytdlp_version}` |
@@ -81,12 +99,13 @@ Errors are `{"error": "message"}` with 400 (refused), 401 (token), 404 (unknown 
 ## Live events (`/app/events`)
 
 ```
-event: snapshot      data: {jobs, picks, settings, version, ytdlp_version}   ← always first
+event: snapshot      data: {jobs, picks, settings, projects, version, ytdlp_version}   ← always first
 event: job           data: <job>                                            ← any change
 event: job_removed   data: {"id": "…"}
 event: pick          data: <pick>                                           ← opened or grew
 event: pick_closed   data: {"id": "…"}
-event: settings      data: <settings>
+event: settings      data: <settings>                                       ← also when the current project changes
+event: projects      data: [<project>, …]                                   ← added, used, renamed, removed, or a count changed
 : keepalive                                                                 ← every 15 s when idle
 ```
 

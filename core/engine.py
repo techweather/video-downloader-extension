@@ -11,17 +11,22 @@ Jobs are plain dicts so they serialise straight to JSON:
     id, url, page_url, source, kind ('image' | 'video' | 'direct-video'),
     title, thumbnail, state, progress (0–1 or None), status_text,
     file_path, file_count, error, error_detail, can_convert,
-    created_at, finished_at, in_list
+    created_at, finished_at, in_list, project_id
 
 state is one of ACTIVE_STATES or FINISHED_STATES. in_list goes False when the
 user clears a finished job from the list; the library keeps it for the Gallery.
 
 A "pick" is a page (or playlist) with several videos waiting for the user to
 choose which to download. The app shows a picker and answers resolve_pick().
+
+A "project" is a named folder inside the save folder. While one is current
+(settings['current_project']), every new download saves there. A job keeps the
+project it was created under, so switching mid-download moves nothing.
 """
 
 import itertools
 import os
+import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
 import time
@@ -60,6 +65,8 @@ DOWNLOAD_SETTINGS = {
 }
 METADATA_OPTIONS = ('none', 'embedded', 'sidecar')
 
+PROJECT_NAME_MAX = 80
+
 
 def default_save_path():
     return str(Path.home() / 'Downloads' / 'dlwithit')
@@ -69,12 +76,20 @@ class EngineError(ValueError):
     """A request the engine refuses, with a message fit to show the user."""
 
 
+def project_folder_name(name):
+    """A project name made safe to use as a folder name on macOS and Windows."""
+    name = re.sub(r'\s+', ' ', name or '')
+    name = re.sub(r'[\x00-\x1f/\\:*?"<>|]', '-', name).strip().lstrip('.').strip()
+    return name[:PROJECT_NAME_MAX].rstrip(' .')
+
+
 class Engine:
     job_changed = Signal(dict)      # a job snapshot, after any change
     job_removed = Signal(str)       # job id, when it leaves the list
     pick_changed = Signal(dict)     # a pick opened or gained videos
     pick_closed = Signal(str)       # pick id, once answered or dismissed
     settings_changed = Signal(dict)
+    projects_changed = Signal(list) # every project, after one is added, used, renamed or removed
 
     def __init__(self, library=None, settings_store=Settings, enrich=enrich_video):
         """enrich: fills in a picker video's real title/thumbnail (None turns it off, e.g. in tests)."""
@@ -173,7 +188,7 @@ class Engine:
         if job['state'] not in ('failed', 'cancelled'):
             raise EngineError("Only failed or cancelled downloads can be retried.")
         item, _ = self._requests[job_id]
-        item = dict(item, **self._download_options())
+        item = dict(item, **self._download_options(job['project_id']))
         self._requests[job_id] = (item, self._requests[job_id][1])
         self._update(job_id, state='queued', progress=None, status_text='Waiting…',
                      error=None, error_detail=None, finished_at=None, in_list=True)
@@ -237,8 +252,11 @@ class Engine:
     def get_settings(self):
         stored = self._settings_store.load()
         current = {k: stored.get(k, default) for k, default in DOWNLOAD_SETTINGS.items()}
-        current['save_path'] = self._save_path(current)
+        project = self.library.get_project(stored.get('current_project'))
+        current['base_save_path'] = self._save_path(current)
+        current['save_path'] = project['folder'] if project else current['base_save_path']
         current['default_save_path'] = default_save_path()
+        current['current_project'] = project
         return current
 
     def update_settings(self, changes):
@@ -268,6 +286,97 @@ class Engine:
         self.settings_changed.emit(current)
         return current
 
+    # ---- projects ----------------------------------------------------------
+
+    def projects(self):
+        """Every project, most recently used first."""
+        return self.library.projects()
+
+    def create_project(self, name):
+        """Make a project folder inside the save folder and switch to it. Returns the project."""
+        name = project_folder_name(name)
+        if not name:
+            raise EngineError("Give the project a name.")
+        if any(p['name'].casefold() == name.casefold() for p in self.projects()):
+            raise EngineError(f"There's already a project called “{name}”. Pick it from the project menu.")
+        folder = Path(self.get_settings()['base_save_path']) / name
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+        except OSError as e:
+            raise EngineError(f"Couldn't make the folder {folder}: {e.strerror or e}")
+        project = self.library.add_project(name, str(folder))
+        self._set_current(project['id'])
+        return self.library.get_project(project['id'])
+
+    def set_current_project(self, project_id):
+        """Switch to a project, or back to No Project with None. Files never move."""
+        if project_id is not None:
+            if self.library.get_project(project_id) is None:
+                raise KeyError(project_id)
+            self.library.touch_project(project_id)
+        self._set_current(project_id)
+        return self.get_settings()
+
+    def rename_project(self, project_id, name):
+        """Rename a project and its folder. Downloads saved in it follow the folder."""
+        project = self.library.get_project(project_id)
+        if project is None:
+            raise KeyError(project_id)
+        name = project_folder_name(name)
+        if not name:
+            raise EngineError("Give the project a name.")
+        if any(p['name'].casefold() == name.casefold() and p['id'] != project_id
+               for p in self.projects()):
+            raise EngineError(f"There's already a project called “{name}”.")
+        old = Path(project['folder'])
+        new = old.with_name(name)
+        if new != old and old.exists():
+            with self._lock:
+                busy = any(j['project_id'] == project_id and j['state'] in ACTIVE_STATES
+                           for j in self._jobs.values())
+            if busy:
+                raise EngineError("Wait for this project's downloads to finish, then rename it.")
+            # A case-only change ("nike" → "Nike") is the same folder on macOS.
+            if new.exists() and not os.path.samefile(old, new):
+                raise EngineError(f"There's already a folder called “{name}” next to this project's folder.")
+            try:
+                old.rename(new)
+            except OSError as e:
+                raise EngineError(f"Couldn't rename the folder: {e.strerror or e}")
+            prefix = str(old) + os.sep
+            with self._lock:
+                for job in self._jobs.values():
+                    if job['file_path'] and job['file_path'].startswith(prefix):
+                        job['file_path'] = str(new) + os.sep + job['file_path'][len(prefix):]
+        project = self.library.rename_project(project_id, name, str(new))
+        self._projects_changed()
+        if self._settings_store.load().get('current_project') == project_id:
+            self.settings_changed.emit(self.get_settings())
+        return project
+
+    def delete_project(self, project_id):
+        """Forget a project. Its downloads stay in the Library; nothing on disk changes."""
+        if not self.library.remove_project(project_id):
+            raise KeyError(project_id)
+        with self._lock:
+            for job in self._jobs.values():
+                if job['project_id'] == project_id:
+                    job['project_id'] = None
+        if self._settings_store.load().get('current_project') == project_id:
+            self._set_current(None)
+        else:
+            self._projects_changed()
+
+    def _set_current(self, project_id):
+        stored = self._settings_store.load()
+        stored['current_project'] = project_id
+        self._settings_store.save(stored)
+        self.settings_changed.emit(self.get_settings())
+        self._projects_changed()
+
+    def _projects_changed(self):
+        self.projects_changed.emit(self.projects())
+
     # ---- internals: jobs ---------------------------------------------------
 
     def _new_id(self):
@@ -281,10 +390,13 @@ class Engine:
             return settings['custom_location']
         return default_save_path()
 
-    def _download_options(self):
+    def _download_options(self, project_id):
+        """Download settings for a queue item: the job's project folder (None = the normal save folder)."""
         s = self.get_settings()
+        project = self.library.get_project(project_id)
+        save_path = project['folder'] if project else s['base_save_path']
         return {
-            'save_path': s['save_path'],
+            'save_path': save_path,
             'encode_vp9': s['encode_vp9'],
             'keep_original': s['keep_original'],
             'organize_by_platform': s['organize_by_platform'],
@@ -316,7 +428,9 @@ class Engine:
             'playlist_index': data.get('playlist_index'),
             'apple_basepath': data.get('apple_basepath'),
         }
-        item.update(self._download_options())
+        current = self.get_settings()['current_project']
+        project_id = current['id'] if current else None
+        item.update(self._download_options(project_id))
 
         job = {
             'id': job_id, 'url': url, 'page_url': page_url,
@@ -326,6 +440,7 @@ class Engine:
             'file_path': None, 'file_count': 1,
             'error': None, 'error_detail': None, 'can_convert': False,
             'created_at': time.time(), 'finished_at': None, 'in_list': True,
+            'project_id': project_id,
         }
         with self._lock:
             self._jobs[job_id] = job
@@ -355,6 +470,8 @@ class Engine:
             self._last_publish[job_id] = now
         if snapshot['state'] in FINISHED_STATES and 'state' in fields:
             self.library.record(snapshot)
+            if snapshot['project_id'] is not None:
+                self._projects_changed()   # its count went up
         self.job_changed.emit(snapshot)
         return snapshot
 
