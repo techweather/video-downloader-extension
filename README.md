@@ -7,7 +7,7 @@ Save the videos and images you find on the web. Right-click a page, pick what yo
 <!-- DEMO VIDEO: replace the line below with ![Demo](assets/screenshots/demo.mp4) or a GitHub CDN URL once recorded -->
 <!-- ![Demo](assets/screenshots/demo.mp4) -->
 
-![The dlwithit window: downloads waiting, downloading, converting and finished](assets/screenshots/app-window.png)
+![The dlwithit window with a project open: downloads waiting, downloading, converting and finished](assets/screenshots/app-window.png)
 
 ![The same downloads as a gallery](assets/screenshots/gallery.png)
 
@@ -75,6 +75,7 @@ Copy a link and press **⌘V** in the dlwithit window, or click **+** in the too
 
 **Recent** shows this session's downloads. **Library** keeps everything you've ever downloaded, even after you clear Recent (**⌘K**). The sidebar also has **Downloading**, **Needs Attention** (failed or missing files), and one entry per site.
 
+- **Projects:** pick or make one at the top of the sidebar. While a project is open, everything you download goes into its own folder.
 - **List or Gallery:** switch with the toolbar buttons, **⌘1** or **⌘2**. In Gallery, choose Fill or Fit for the thumbnails.
 - **Sort:** the ↑↓ button sorts by date, name, size, site or kind.
 - **Quick Look:** select something and press **Space**. Double-click to open it.
