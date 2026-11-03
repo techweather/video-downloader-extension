@@ -625,6 +625,10 @@ struct AddLinkPopover: View {
 struct SaveLocationMenu: View {
     @Environment(AppModel.self) private var model
 
+    // One fixed width: macOS sizes a toolbar item once, so a label that grows later
+    // (settings arriving, a project opening) gets pushed into the » overflow.
+    static let labelWidth: CGFloat = 150
+
     var body: some View {
         if let project = model.currentProject {
             // A project decides where things go; the save folder itself is in Settings.
@@ -637,7 +641,10 @@ struct SaveLocationMenu: View {
                 HStack(spacing: 7) {
                     Image(systemName: "\(projectSymbol).fill")
                     Text(project.name)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                 }
+                .frame(width: Self.labelWidth, alignment: .leading)
                 .padding(.horizontal, 6)
             }
             .help("Saving to the “\(project.name)” project: \(project.folder)")
@@ -652,7 +659,10 @@ struct SaveLocationMenu: View {
                 HStack(spacing: 7) {
                     Image(systemName: "folder")
                     Text(model.saveFolderName)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                 }
+                .frame(width: Self.labelWidth, alignment: .leading)
                 .padding(.horizontal, 6)
             }
             .help(model.settings?.savePath ?? "Where downloads are saved")
