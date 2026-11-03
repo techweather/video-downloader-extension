@@ -22,6 +22,16 @@ Last updated: 2026-10-17.
 - [ ] **YouTube:** paste a YouTube link (⌘V). It downloads in full quality. Tell Claude when it's done, and Claude will check the log for the "no JS runtime" warning.
 - [ ] **Open at login** *(optional)*: turn it on in Settings, log out and back in. The app starts in the menu bar with no window.
 
+## 2b. Projects
+
+- [ ] **Switcher by real click:** click "No Project" at the top of the sidebar. The menu shows New Project…, recent projects, Close Project, Show in Finder, Rename…, Delete….
+- [ ] **New Project (⇧⌘N):** name it, press Return. A folder with that name appears inside Downloads/dlwithit, and the project becomes the top sidebar entry, selected.
+- [ ] **Video Download into a project:** with a project open, use Video Download and Pick Images in the browser. The files land in the project's folder (in YouTube/, images/… subfolders if "Organize by site" is on) and show under the project.
+- [ ] **Toolbar Save-to menu** (folder button, now showing the project's name): Show in Finder opens the project folder; Close Project goes back to No Project.
+- [ ] **Menu bar panel:** the bottom line says "Saving to the “…” project".
+- [ ] **Rename… and Delete…** from the switcher: rename changes the folder's name in Finder; Delete asks first and leaves the folder and files alone.
+- [ ] Quit and reopen dlwithit: the project is still open and still lists its downloads.
+
 ## 3. Extensions (reload them first)
 
 Chrome: `chrome://extensions` › reload **dlwithit Connector**. Firefox: `about:debugging#/runtime/this-firefox` › Reload.
