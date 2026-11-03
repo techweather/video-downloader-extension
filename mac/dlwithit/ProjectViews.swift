@@ -29,6 +29,9 @@ struct ProjectSwitcher: View {
             .padding(.vertical, 6)
             .background(.quaternary.opacity(0.7), in: RoundedRectangle(cornerRadius: 7))
             .contentShape(RoundedRectangle(cornerRadius: 7))
+            // One control for VoiceOver, not an icon, a name and a chevron.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(project.map { "Project: \($0.name)" } ?? "No Project")
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
