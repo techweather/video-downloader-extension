@@ -9,7 +9,7 @@ set -e
 EXTENSION_DIR="extension_chrome"
 BUILD_DIR="dist/extension"
 OUTPUT_NAME="dlwithit-connector-chrome"
-VERSION="1.0.0"
+VERSION="2.0.0"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
