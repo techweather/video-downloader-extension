@@ -74,12 +74,21 @@ struct MenuBarPanel: View {
 
             Divider().padding(.top, 8)
             HStack(spacing: 6) {
-                Image(systemName: "folder")
-                Text("Saving to \(model.saveFolderName)")
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Spacer()
-                Button("Change") { model.chooseSaveFolder() }.buttonStyle(.borderless)
+                if let project = model.currentProject {
+                    Image(systemName: projectSymbol)
+                    Text("Saving to the “\(project.name)” project")
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer()
+                    Button("Show") { model.showInFinder(project) }.buttonStyle(.borderless)
+                } else {
+                    Image(systemName: "folder")
+                    Text("Saving to \(model.saveFolderName)")
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer()
+                    Button("Change") { model.chooseSaveFolder() }.buttonStyle(.borderless)
+                }
             }
             .font(.caption)
             .foregroundStyle(.secondary)

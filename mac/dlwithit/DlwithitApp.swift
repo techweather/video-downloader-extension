@@ -22,9 +22,22 @@ struct DlwithitApp: App {
         .defaultSize(width: 860, height: 580)
         .commands {
             CommandGroup(after: .newItem) {
+                Button("New Project…") { model.requestNewProject() }
+                    .keyboardShortcut("n", modifiers: [.command, .shift])
+                    .disabled(model.connection != .connected)
                 Button("Download Link…") { model.showAddLink = true }
                     .keyboardShortcut("l")
                     .disabled(model.connection != .connected)
+                Divider()
+                Menu("Open Recent Project") {
+                    ForEach(model.recentProjects) { project in
+                        Button(project.name) { model.switchProject(to: project) }
+                            .disabled(model.currentProject?.id == project.id)
+                    }
+                }
+                .disabled(model.recentProjects.isEmpty)
+                Button("Close Project") { model.closeProject() }
+                    .disabled(model.currentProject == nil)
             }
             SidebarCommands()
             // View menu, like Finder's: ⌘1 / ⌘2 for the two views, then sorting.

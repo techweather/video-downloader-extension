@@ -25,8 +25,8 @@ struct SettingsView: View {
         Form {
             Section("Downloads") {
                 LabeledContent("Save to") {
-                    Menu(model.saveFolderName) {
-                        Button("Show in Finder") { model.showSaveFolder() }
+                    Menu(model.baseSaveFolderName) {
+                        Button("Show in Finder") { model.showSaveFolder(base: true) }
                         Button("Choose Folder…") { model.chooseSaveFolder() }
                         if model.settings?.useCustomLocation == true {
                             Button("Use Downloads/dlwithit") { model.useDefaultSaveFolder() }

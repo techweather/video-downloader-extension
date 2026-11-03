@@ -41,8 +41,8 @@ struct MainWindow: View {
                     }
                 }
             }
-            .navigationTitle(current.title)
-            .navigationSubtitle(model.statusLine)
+            .navigationTitle(model.title(of: current))
+            .navigationSubtitle(subtitle(for: current))
         }
         .toolbar {
             // How to show it — like Finder's view and sort buttons, on the trailing side.
@@ -94,9 +94,26 @@ struct MainWindow: View {
         .sheet(item: $model.errorDetailsItem) { item in
             ErrorDetailsSheet(item: item)
         }
+        .projectSheets(model)
         .alert(item: $model.alert) { alert in
             Alert(title: Text(alert.title), message: Text(alert.message))
         }
+        // Starting or switching to a project shows it; closing one goes back to Recent.
+        .onChange(of: model.currentProject?.id, initial: true) { _, id in
+            if let id {
+                collection = .project(id)
+            } else if case .project = collection {
+                collection = .recent
+            }
+        }
+    }
+
+    /// The project's name, then what's downloading. The title already names the project when it's showing.
+    private func subtitle(for collection: Collection) -> String {
+        guard let project = model.currentProject, collection != .project(project.id) else {
+            return model.statusLine
+        }
+        return "\(project.name) · \(model.statusLine)"
     }
 }
 
@@ -107,6 +124,11 @@ struct Sidebar: View {
     var body: some View {
         List(selection: $selection) {
             Section {
+                if let project = model.currentProject {
+                    Label(project.name, systemImage: projectSymbol)
+                        .badge(model.items(in: .project(project.id)).count)
+                        .tag(Collection.project(project.id))
+                }
                 row(.recent, "clock")
                 row(.library, "square.stack")
             }
@@ -127,6 +149,12 @@ struct Sidebar: View {
                     }
                 }
             }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            ProjectSwitcher()
+                .padding(.horizontal, 10)
+                .padding(.top, 2)
+                .padding(.bottom, 6)
         }
     }
 
@@ -213,6 +241,12 @@ struct CollectionContent: View {
 
     @ViewBuilder private var emptyState: some View {
         switch collection {
+        case .project:
+            ContentUnavailableView {
+                Label("Nothing in \(model.title(of: collection)) yet", systemImage: projectSymbol)
+            } description: {
+                Text("Everything you download now saves to this project's folder and shows up here.")
+            }
         case .recent:
             ContentUnavailableView {
                 Label("Nothing recent", systemImage: "arrow.down.circle")
@@ -592,20 +626,37 @@ struct SaveLocationMenu: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Menu {
-            Button("Show in Finder") { model.showSaveFolder() }
-            Button("Choose Folder…") { model.chooseSaveFolder() }
-            if model.settings?.useCustomLocation == true {
-                Button("Use Downloads/dlwithit") { model.useDefaultSaveFolder() }
+        if let project = model.currentProject {
+            // A project decides where things go; the save folder itself is in Settings.
+            Menu {
+                Text("Saving to the “\(project.name)” project")
+                Button("Show in Finder") { model.showInFinder(project) }
+                Divider()
+                Button("Close Project") { model.closeProject() }
+            } label: {
+                HStack(spacing: 7) {
+                    Image(systemName: "\(projectSymbol).fill")
+                    Text(project.name)
+                }
+                .padding(.horizontal, 6)
             }
-        } label: {
-            HStack(spacing: 7) {
-                Image(systemName: "folder")
-                Text(model.saveFolderName)
+            .help("Saving to the “\(project.name)” project: \(project.folder)")
+        } else {
+            Menu {
+                Button("Show in Finder") { model.showSaveFolder() }
+                Button("Choose Folder…") { model.chooseSaveFolder() }
+                if model.settings?.useCustomLocation == true {
+                    Button("Use Downloads/dlwithit") { model.useDefaultSaveFolder() }
+                }
+            } label: {
+                HStack(spacing: 7) {
+                    Image(systemName: "folder")
+                    Text(model.saveFolderName)
+                }
+                .padding(.horizontal, 6)
             }
-            .padding(.horizontal, 6)
+            .help(model.settings?.savePath ?? "Where downloads are saved")
         }
-        .help(model.settings?.savePath ?? "Where downloads are saved")
     }
 }
 

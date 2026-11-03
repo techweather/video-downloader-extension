@@ -33,6 +33,7 @@ struct Job: Codable, Identifiable, Equatable {
     var createdAt: Double
     var finishedAt: Double?
     var inList: Bool
+    var projectId: Int?
 }
 
 struct PickVideo: Codable, Equatable {
@@ -66,6 +67,17 @@ struct LibraryEntry: Codable, Identifiable, Equatable {
     var error: String?
     var finishedAt: Double?
     var exists: Bool
+    var projectId: Int?
+}
+
+/// A named folder for one job's reference. While it's current, every download saves there.
+struct Project: Codable, Identifiable, Equatable, Hashable {
+    let id: Int
+    var name: String
+    var folder: String
+    var createdAt: Double?
+    var lastUsedAt: Double?
+    var count: Int?
 }
 
 struct EngineSettings: Codable, Equatable {
@@ -75,8 +87,10 @@ struct EngineSettings: Codable, Equatable {
     var metadataOption: MetadataOption
     var useCustomLocation: Bool
     var customLocation: String
-    var savePath: String
+    var savePath: String            // where the next download goes: the project folder, if one is current
+    var baseSavePath: String?       // the save folder without a project
     var defaultSavePath: String
+    var currentProject: Project?
 }
 
 enum MetadataOption: String, Codable, CaseIterable, Identifiable {
@@ -95,6 +109,7 @@ struct EngineSnapshot: Codable {
     var jobs: [Job]
     var picks: [Pick]
     var settings: EngineSettings
+    var projects: [Project]?
     var version: String
     var ytdlpVersion: String?
 }
@@ -131,6 +146,7 @@ struct DisplayItem: Identifiable, Equatable {
     var errorDetail: String?
     var canConvert: Bool
     var date: Double            // when it finished, or when it was asked for if still going
+    var projectId: Int?
 
     var isActive: Bool { state.isActive }
     var sizeBytes: Int64? { fileExists ? filePath.flatMap(FileSizeCache.size) : nil }
@@ -165,6 +181,7 @@ struct DisplayItem: Identifiable, Equatable {
         errorDetail = job.errorDetail
         canConvert = job.canConvert && job.state == .done
         date = job.finishedAt ?? job.createdAt
+        projectId = job.projectId
     }
 
     init(entry: LibraryEntry) {
@@ -185,6 +202,7 @@ struct DisplayItem: Identifiable, Equatable {
         errorDetail = nil
         canConvert = false
         date = entry.finishedAt ?? 0
+        projectId = entry.projectId
     }
 
     /// The line under the title.
@@ -237,13 +255,16 @@ enum ViewMode: String {
 
 /// What the window shows, picked in the sidebar. The List | Gallery switch only changes how.
 enum Collection: Hashable {
+    case project(Int)           // the current project: everything downloaded into it
     case recent                 // this session's downloads; Clear empties it
     case library                // everything ever downloaded
     case downloading, attention
     case source(String)
 
+    /// The sidebar name. A project's comes from the model (see AppModel.title(of:)).
     var title: String {
         switch self {
+        case .project: "Project"
         case .recent: "Recent"
         case .library: "Library"
         case .downloading: "Downloading"
