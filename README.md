@@ -7,9 +7,11 @@ Save the videos and images you find on the web. Right-click a page, pick what yo
 <!-- DEMO VIDEO: replace the line below with ![Demo](assets/screenshots/demo.mp4) or a GitHub CDN URL once recorded -->
 <!-- ![Demo](assets/screenshots/demo.mp4) -->
 
-<!-- SCREENSHOTS -->
-<!-- ![The dlwithit window](assets/screenshots/app-window.png) -->
-<!-- ![The right-click menu](assets/screenshots/context-menu.png) -->
+![The dlwithit window: downloads waiting, downloading, converting and finished](assets/screenshots/app-window.png)
+
+![The same downloads as a gallery](assets/screenshots/gallery.png)
+
+<!-- Uncomment once captured: ![The right-click menu](assets/screenshots/context-menu.png) -->
 
 ---
 
