@@ -150,24 +150,10 @@
 
   .muted { font-size: 14px; color: var(--muted); margin-top: 10px; }
 
-  /* Media placeholders */
-  .media-placeholder {
-    background: var(--code-bg);
-    border: 2px dashed var(--border);
-    border-radius: 10px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    color: var(--muted);
-    font-size: 13px;
-    padding: 24px;
-  }
-  .media-placeholder .icon { font-size: 28px; line-height: 1; }
-  .media-placeholder strong { font-size: 14px; color: var(--text); }
-  .media-placeholder span { font-size: 12px; font-family: "SF Mono", monospace; opacity: 0.6; }
-  .media-row { display: flex; gap: 12px; }
+  /* Screenshots */
+  .shot { display: block; width: 100%; height: auto; border-radius: 10px; }
+  .shot + .shot { margin-top: 16px; }
+  .caption { font-size: 13px; color: var(--muted); margin-top: 8px; text-align: center; }
 </style>
 </head>
 <body>
@@ -175,250 +161,175 @@
 
   <header>
     <h1>dlwithit</h1>
-    <p class="tagline">Built for designers, filmmakers, and creatives who need to quickly gather visual references.</p>
-    <p>Download images and videos from the web — macOS menu bar app + Firefox &amp; Chrome extension</p>
+    <p class="tagline">Save the videos and images you find on the web.</p>
+    <p>Right-click a page, pick what you want, and it lands in a folder on your Mac. A Mac app plus a Chrome &amp; Firefox extension.</p>
   </header>
 
-  <!-- MEDIA: replace placeholders below with real assets when ready -->
-  <!-- Video: <video controls width="100%" style="border-radius:8px; display:block;"><source src="demo.mp4" type="video/mp4"></video> -->
-  <!-- Screenshots: <img src="screenshots/app-window.png" ...> and <img src="screenshots/context-menu.png" ...> -->
-
+  <!-- DEMO VIDEO: uncomment once recorded
   <section style="padding: 20px 28px;">
-    <div class="media-placeholder" style="aspect-ratio: 16/9;">
-      <div class="icon">▶️</div>
-      <strong>Demo video</strong>
-      <span>assets/screenshots/demo.mp4</span>
-    </div>
+    <video controls width="100%" style="border-radius:8px; display:block;"><source src="assets/screenshots/demo.mp4" type="video/mp4"></video>
   </section>
+  -->
 
+  <!-- SCREENSHOTS
   <section style="padding: 20px 28px;">
-    <div class="media-row">
-      <div class="media-placeholder" style="flex:1; min-height: 160px;">
-        <div class="icon">🖥️</div>
-        <strong>App window</strong>
-        <span>screenshots/app-window.png</span>
-      </div>
-      <div class="media-placeholder" style="flex:1; min-height: 160px;">
-        <div class="icon">🖱️</div>
-        <strong>Context menu</strong>
-        <span>screenshots/context-menu.png</span>
-      </div>
-    </div>
+    <img class="shot" src="assets/screenshots/app-window.png" alt="The dlwithit window with downloads in progress">
+    <img class="shot" src="assets/screenshots/context-menu.png" alt="The dlwithit items in the right-click menu">
   </section>
+  -->
 
-  <!-- What it does -->
   <section>
     <h2>What it does</h2>
-    <p>dlwithit is a two-part tool: a browser extension (Firefox and Chrome) that detects media on any webpage, and a native macOS app that handles the actual downloading. Right-click on any page to pick images, grab videos from platforms like YouTube and Vimeo, or extract embedded video files that browsers can't normally save.</p>
-    <p>The app queues downloads with progress tracking, auto-converts WebM/VP9 to MP4, and can embed source URLs as metadata so you always know where something came from.</p>
+    <p>dlwithit has two parts: a <strong>browser extension</strong> that finds the media on a page, and a <strong>Mac app</strong> that downloads it. It works with YouTube, Vimeo, Instagram, TikTok and hundreds of other sites, and it also finds video files buried in pages that your browser won't let you save.</p>
+    <p class="muted">Needs macOS 14 (Sonoma) or later, and Chrome or Firefox. Everything else is built in.</p>
   </section>
 
-  <!-- Requirements -->
   <section>
-    <h2>Requirements</h2>
-    <ul>
-      <li>macOS 14.4 (Sonoma) or later — Apple Silicon or Intel</li>
-      <li>Firefox or Chrome browser</li>
-    </ul>
-    <p class="muted">Everything else — ffmpeg, yt-dlp, exiftool — is bundled. Nothing else to install.</p>
-  </section>
-
-  <!-- Installing the App -->
-  <section>
-    <h2>Installing the App</h2>
+    <h2>Install</h2>
     <ol>
-      <li>Drag <strong>dlwithit.app</strong> to your Applications folder.</li>
-      <li><strong>First launch:</strong> Right-click the app → <strong>Open</strong>. macOS will warn that the app is not notarized — click <strong>Open</strong> in the dialog to proceed. You only need to do this once.</li>
-      <li>Grant permission to access your Downloads folder when prompted.</li>
-      <li>The dlwithit icon will appear in your menu bar.</li>
+      <li>Open <strong>dlwithit-installer-v2.0.0.pkg</strong>.</li>
+      <li>This version isn't signed by Apple yet, so macOS will stop it the first time. Right-click the installer and choose <strong>Open</strong>, then <strong>Open</strong> again. (If that doesn't work, see Troubleshooting below.)</li>
+      <li>Choose your browsers (Chrome, Firefox, or both) and finish the installer.</li>
+      <li>Your browser opens and asks to add the <strong>dlwithit Connector</strong> extension. Click <strong>Add</strong>.</li>
+      <li>Open dlwithit. If macOS asks to let it use your Downloads folder, click <strong>Allow</strong>.</li>
     </ol>
+    <p class="muted">The dlwithit icon now sits in your menu bar.</p>
   </section>
 
-  <!-- Installing the Extension -->
   <section>
-    <h2>Installing the Browser Extension</h2>
-
-    <h3>Firefox</h3>
-    <div class="callout" style="margin-bottom:16px;">Requires <strong>Firefox 140 or later</strong>. To check your version: Help → About Firefox.</div>
-    <ol>
-      <li>Open the <strong>Firefox Extension</strong> folder.</li>
-      <li>Drag <code>dlwithit-extension-1.0.0.xpi</code> onto a Firefox window.</li>
-      <li>Click <strong>Add</strong> when prompted.</li>
-      <li>The extension is now installed. Access dlwithit by right-clicking on any webpage.</li>
-    </ol>
-
-    <h3>Chrome</h3>
-    <ol>
-      <li>Open Chrome and go to <code>chrome://extensions</code>.</li>
-      <li>Enable <strong>Developer mode</strong> (toggle in the top-right corner).</li>
-      <li>Click <strong>Load unpacked</strong> and select the <strong>Chrome Extension</strong> folder.</li>
-      <li>The extension is now installed. Access dlwithit by right-clicking on any webpage.</li>
-    </ol>
-  </section>
-
-  <!-- Features -->
-  <section>
-    <h2>Features</h2>
+    <h2>Using it</h2>
+    <h3>Right-click a page</h3>
+    <p>Right-click anywhere on a web page and choose one of the two dlwithit items:</p>
     <div class="features">
       <div class="feature">
         <strong>🏞️ Image Picker</strong>
-        <p>Visual overlay to select and download images from any page.</p>
+        <p>Click the images you want.</p>
       </div>
       <div class="feature">
         <strong>▶️ Video Download</strong>
-        <p>Download from YouTube, Vimeo, Instagram, TikTok, and hundreds more via yt-dlp; also scans pages for embedded video files (Mux, Squarespace, HLS streams, etc.).</p>
-      </div>
-      <div class="feature">
-        <strong>Metadata embedding</strong>
-        <p>Saves the source URL inside downloaded files so you always know where something came from.</p>
-      </div>
-      <div class="feature">
-        <strong>Convert to MP4</strong>
-        <p>Auto-converts WebM/VP9 video to MP4 (H.264) so it plays in QuickTime, Premiere, etc. If a download bypasses auto-conversion, a <strong>Convert to MP4</strong> button appears on the completed item.</p>
-      </div>
-      <div class="feature">
-        <strong>Playlist support</strong>
-        <p>Detects playlists and lets you pick which videos to download.</p>
-      </div>
-      <div class="feature">
-        <strong>Organize by platform</strong>
-        <p>Auto-sorts downloads into folders by source site.</p>
-      </div>
-      <div class="feature">
-        <strong>Paste a URL</strong>
-        <p>Escape hatch for direct media URLs when you can't use the extension — Safari/Edge users, links from Slack or iMessage, or extension misfires. Click <code>▶ Paste a URL</code> at the bottom of the app window to expand the input. Page scanning for lazy-loaded media still needs the extension.</p>
-      </div>
-      <div class="feature">
-        <strong>Auto-updates yt-dlp</strong>
-        <p>Checks for updates and installs with one click.</p>
+        <p>Finds the videos on the page and downloads them.</p>
       </div>
     </div>
+    <div class="callout"><strong>Embedded players (Vimeo, YouTube):</strong> right-click just <em>outside</em> the player frame. Right-clicking the video itself opens the player's own menu, which doesn't have dlwithit in it.</div>
+
+    <h3>Image Picker</h3>
+    <p>A <strong>Pick Images · Done</strong> pill appears at the top of the page. Hover an image to see its size, and click to download it. dlwithit grabs the largest version the page offers.</p>
+    <p>Where several images are stacked on top of each other (slideshows, hover effects), clicking opens a panel of thumbnails: pick the ones you want, or <strong>Download All</strong>. Press <strong>Esc</strong> or click <strong>Done</strong> when you're finished.</p>
+
+    <h3>Video Download</h3>
+    <p>A <strong>Video Download · Scanning…</strong> pill shows while dlwithit looks through the page. If it finds one video, it downloads it. If it finds several (a playlist, or a portfolio page full of players), the app shows a list: tick the ones you want and click <strong>Download</strong>.</p>
+    <p><strong>Apple product pages</strong> (apple.com/imac, /mac-mini and so on) work too: dlwithit fetches the full-size animation files behind the page.</p>
+
+    <h3>No extension? Paste a link</h3>
+    <p>Copy a link and press <strong>⌘V</strong> in the dlwithit window, or click <strong>+</strong> in the toolbar (<strong>⌘L</strong>). Handy for links from Slack or Messages, or if you use Safari or Edge.</p>
   </section>
 
-  <!-- First Use -->
-  <section>
-    <h2>First Use</h2>
-    <p>Make sure dlwithit is running — look for the icon in your menu bar. If you don't see it, open dlwithit from your Applications folder.</p>
-    <p>With the app running and the extension installed, right-click any webpage in Firefox or Chrome to see the dlwithit menu. Downloads appear in the app's queue with progress bars, thumbnails, and status updates. Completed downloads have a "Show in Finder" button.</p>
-    <p class="muted">Downloads are saved to <code>~/Downloads/dlwithit/</code>, organized by site.</p>
-  </section>
-
-  <!-- Settings -->
-  <section>
-    <h2>Settings</h2>
-    <ul class="settings">
-      <li><strong>Save location</strong> <span>Default <code>~/Downloads/dlwithit/</code>, or set a custom folder</span></li>
-      <li><strong>Organize by platform</strong> <span>Auto-create subfolders for YouTube, Instagram, etc.</span></li>
-      <li><strong>Metadata</strong> <span>None, embedded in file, or sidecar — see below</span></li>
-      <li><strong>Auto-convert WebM/VP9 to MP4</strong> <span>Converts incompatible video formats to H.264 after download</span></li>
-      <li><strong>Keep original</strong> <span>Retain the original file after encoding</span></li>
-      <li><strong>Menu bar</strong> <span>Show/hide the menu bar icon; minimize to menu bar on close</span></li>
-    </ul>
-  </section>
-
-  <!-- Metadata -->
-  <section>
-    <h2>Metadata</h2>
-    <p>When downloading images, dlwithit can save information about where the image came from. Choose an option in the app's settings:</p>
-    <div class="meta-options">
-      <div class="meta-option">
-        <strong>None</strong>
-        <p>No metadata is written. The file is saved exactly as downloaded.</p>
-      </div>
-      <div class="meta-option">
-        <strong>Embedded</strong>
-        <p>Source URL, page title, and date are written directly into the image file using standard EXIF/IPTC fields. The file looks and works normally — the metadata is just hidden inside it.</p>
-        <p style="margin-top:6px;">To view it: open the image in <strong>Preview → Tools → Show Inspector</strong>, or use <strong>Adobe Bridge</strong> where it appears in the sidebar under the Description field.</p>
-      </div>
-      <div class="meta-option">
-        <strong>Sidecar</strong>
-        <p>Metadata is saved to a separate <code>.xmp</code> file alongside the image (e.g. <code>photo.jpg</code> + <code>photo.xmp</code>). The sidecar may also include a thumbnail and other details depending on the content. Useful if you don't want to modify the original file.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- Keyboard Shortcuts -->
   <section>
     <h2>Keyboard Shortcuts</h2>
+    <p>The same two actions, faster once you know them:</p>
     <table>
       <thead><tr><th>Shortcut</th><th>Browser</th><th>Action</th></tr></thead>
       <tbody>
+        <tr><td>⌘ ⌃ 1</td><td>Chrome</td><td>🏞️ Image Picker</td></tr>
+        <tr><td>⌘ ⌃ 2</td><td>Chrome</td><td>▶️ Video Download</td></tr>
         <tr><td>⌘ F1</td><td>Firefox</td><td>🏞️ Image Picker</td></tr>
         <tr><td>⌘ F2</td><td>Firefox</td><td>▶️ Video Download</td></tr>
-        <tr><td>⌘ Ctrl 1</td><td>Chrome</td><td>🏞️ Image Picker</td></tr>
-        <tr><td>⌘ Ctrl 2</td><td>Chrome</td><td>▶️ Video Download</td></tr>
       </tbody>
     </table>
-    <div class="callout" style="margin-top:12px;">If your Mac's function keys control hardware features (brightness, volume, etc.), you may need to hold <code>Fn</code> as well — e.g. <code>Fn ⌘ F1</code>. This depends on your keyboard settings in System Settings → Keyboard.</div>
-    <p class="muted" style="margin-top:12px;">Shortcuts can be customized in your browser's extension settings — Firefox: <code>about:addons</code> → gear icon → Manage Extension Shortcuts. Chrome: <code>chrome://extensions/shortcuts</code>.</p>
+    <p class="muted">On some keyboards Firefox's shortcuts need <code>fn</code> too (<code>fn ⌘ F1</code>). You can change them at <code>chrome://extensions/shortcuts</code> or, in Firefox, <code>about:addons</code> › gear icon › Manage Extension Shortcuts.</p>
   </section>
 
   <section>
-    <h2>Updating dlwithit</h2>
-    <p>The app checks for updates on launch and shows a clickable "Update available" link in Settings (next to the version number) when a new release is published. You'll also get a one-time macOS notification on launch when an update is waiting.</p>
+    <h2>The App Window</h2>
+    <p><strong>Recent</strong> shows this session's downloads. <strong>Library</strong> keeps everything you've ever downloaded, even after you clear Recent (<strong>⌘K</strong>). The sidebar also has <strong>Downloading</strong>, <strong>Needs Attention</strong> (failed or missing files), and one entry per site.</p>
+    <div class="features" style="margin-top:14px;">
+      <div class="feature">
+        <strong>List or Gallery</strong>
+        <p>Switch with the toolbar buttons, ⌘1 or ⌘2. In Gallery, choose Fill or Fit for the thumbnails.</p>
+      </div>
+      <div class="feature">
+        <strong>Sort</strong>
+        <p>The ↑↓ button sorts by date, name, size, site or kind.</p>
+      </div>
+      <div class="feature">
+        <strong>Quick Look and right-click</strong>
+        <p>Select something and press Space to preview it; double-click to open it. Right-click an item for Show in Finder, Copy Original Link, Retry and more.</p>
+      </div>
+      <div class="feature">
+        <strong>Convert to MP4</strong>
+        <p>Some sites serve WebM video, which QuickTime and Premiere can't open. dlwithit converts it to MP4 automatically. If it didn't (you turned that off, or downloaded a <code>.webm</code> directly), click <strong>Convert to MP4</strong> on the item.</p>
+      </div>
+      <div class="feature">
+        <strong>See-through videos stay as they are</strong>
+        <p>Videos with a transparent background stay <code>.mov</code> or <code>.webm</code>, because converting to MP4 would lose the transparency.</p>
+      </div>
+      <div class="feature">
+        <strong>Missing files</strong>
+        <p>If you move or delete a download, dlwithit follows it where it can. If it can't, the item is marked <strong>Missing</strong>. Right-click › <strong>Locate…</strong> to point it at the file, or <strong>Remove Missing…</strong> to clear them out. Nothing on disk is touched.</p>
+      </div>
+      <div class="feature">
+        <strong>Something failed?</strong>
+        <p>Right-click › <strong>Error Details…</strong> explains what went wrong. <strong>Send Report</strong> shares the error and the link with the developer, nothing else.</p>
+      </div>
+    </div>
 
-    <h3>App</h3>
-    <p>When prompted, click the link in Settings — it opens the GitHub release page in your browser. Download the new installer and run it; the new version replaces the old install.</p>
-
-    <h3>Firefox extension</h3>
-    <p>Open <code>about:addons</code>, remove the existing "dlwithit" extension, then install the new <code>.xpi</code> from the release page (drag onto Firefox or use Install Add-on From File).</p>
-
-    <h3>Chrome extension</h3>
-    <p>Open <code>chrome://extensions</code>, remove the existing "dlwithit" extension, then load the new unpacked extension folder from the release with <strong>Load unpacked</strong>.</p>
-
-    <p class="muted" style="margin-top:12px;">Extensions will auto-update via the Mozilla Add-ons store and Chrome Web Store in a future release.</p>
+    <h3>Menu bar</h3>
+    <p>Click the menu bar icon for a small panel: what's downloading, what just finished, where files are saved, and a button to open the main window.</p>
   </section>
 
-  <!-- Troubleshooting -->
+  <section>
+    <h2>Settings</h2>
+    <p>Click the gear in the toolbar for the common settings, or press <strong>⌘,</strong> for all of them.</p>
+    <ul class="settings">
+      <li><strong>Save to</strong> <span><code>~/Downloads/dlwithit</code> unless you choose another folder.</span></li>
+      <li><strong>Organize by site</strong> <span>Puts each site's downloads in its own subfolder.</span></li>
+      <li><strong>Metadata</strong> <span>Records where each file came from: None, Embedded in file, or Sidecar files (kept in a <code>_metadata</code> folder next to the download).</span></li>
+      <li><strong>Convert WebM to MP4 automatically</strong> <span>On by default.</span></li>
+      <li><strong>Keep the original file</strong> <span>Keeps the <code>.webm</code> next to the MP4.</span></li>
+      <li><strong>Show in menu bar / Dock</strong> <span>Where dlwithit appears.</span></li>
+      <li><strong>Open at login</strong> <span>Starts dlwithit quietly in the menu bar when you log in.</span></li>
+      <li><strong>Notify when downloads finish</strong> <span>A macOS notification for each finished download.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Updating</h2>
+    <p>dlwithit checks for new versions. When one is out, Settings shows <strong>Get 2.x.x</strong>: click it, download the new installer from GitHub, and run it. Your library and settings stay.</p>
+    <p class="muted">The download engine (yt-dlp) is built into the app, so it updates when dlwithit does.</p>
+  </section>
+
   <section>
     <h2>Troubleshooting</h2>
 
     <div class="trouble">
-      <strong>"Add-on appears to be corrupt" when installing extension</strong>
-      <p>This usually means your Firefox version is too old. dlwithit requires Firefox 140 or later. Update Firefox via Help → About Firefox, or download the latest version from mozilla.org.</p>
+      <strong>"dlwithit can't be opened because it is from an unidentified developer"</strong>
+      <p>Right-click the installer (or the app) › <strong>Open</strong>, then <strong>Open</strong>. You only need to do this once. If there's no Open button, go to System Settings › Privacy &amp; Security, scroll down to the message about dlwithit, and click <strong>Open Anyway</strong>.</p>
     </div>
 
     <div class="trouble">
-      <strong>"App can't be opened because it is from an unidentified developer"</strong>
-      <p>Right-click the app → <strong>Open</strong>, then click <strong>Open</strong> in the dialog. You only need to do this once.</p>
+      <strong>The browser didn't ask to add the extension</strong>
+      <p>Firefox: drag the <code>.xpi</code> file from <code>/Applications/dlwithit.app/Contents/Resources/extensions/firefox</code> onto a Firefox window. Chrome: open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong>, click <strong>Load unpacked</strong> and choose <code>/Applications/dlwithit.app/Contents/Resources/extensions/chrome</code>. (To see inside the app, right-click it › Show Package Contents.)</p>
     </div>
 
     <div class="trouble">
-      <strong>Right-click → Open doesn't work (Gatekeeper)</strong>
-      <p>On some Macs, you may need to go to System Settings → Privacy &amp; Security, scroll down to find the message about dlwithit, and click "Open Anyway".</p>
+      <strong>"Add-on appears to be corrupt" in Firefox</strong>
+      <p>Your Firefox is too old. dlwithit needs Firefox 140 or later: Help › About Firefox.</p>
     </div>
 
     <div class="trouble">
-      <strong>Extension doesn't respond / nothing happens</strong>
-      <p>The dlwithit app must be running for the extension to work. Check your menu bar — if the icon isn't there, launch the app from your Applications folder first.</p>
+      <strong>Nothing happens when I use the extension</strong>
+      <p>dlwithit should open by itself. If it doesn't, open it from Applications and try again.</p>
     </div>
 
     <div class="trouble">
-      <strong>YouTube downloads failing?</strong>
-      <p>yt-dlp may need an update. If one is available, you'll see an "Update available" link in the app settings. YouTube frequently changes its API and yt-dlp updates are the fix.</p>
+      <strong>Video Download finds nothing</strong>
+      <p>Some pages only load their video once you get to it. Scroll to the video, let it play for a few seconds, and try again.</p>
     </div>
 
     <div class="trouble">
-      <strong>403 Forbidden errors on images</strong>
-      <p>Some CDNs reject requests with unexpected headers. dlwithit uses a minimal-headers strategy that works with most CDNs, but some sites may still block downloads.</p>
+      <strong>A site refuses the download</strong>
+      <p>Some sites block downloads, and private or removed posts can't be fetched. Error Details explains which. If a big site like YouTube suddenly stops working, a dlwithit update usually fixes it.</p>
     </div>
-
-    <div class="trouble">
-      <strong>Videos not detected on a page</strong>
-      <p>▶️ Video Download scans the page source for embedded video URLs in scripts, data attributes, and metadata. Some sites lazy-load video — scroll to the video and let it start playing for a few seconds, then invoke ▶️ Video Download again. If it still doesn't appear, the URL may be loaded dynamically after user interaction and may not be capturable.</p>
-    </div>
-
-    <div class="trouble">
-      <strong>Downloaded video won't play or is corrupted</strong>
-      <p>On some sites (notably Apple.com), embedded videos play once and then stop or transition to a still image. If you trigger ▶️ Video Download <em>after</em> the video has finished, you may end up with a partial or unplayable file. Catch the video while it's still actively playing — reload the page and trigger the download mid-playback if needed.</p>
-    </div>
-  </section>
-
-  <!-- Report Issue -->
-  <section>
-    <h2>Report Issue</h2>
-    <p>If a download fails, the <strong>Report Issue</strong> button sends information about the URL and error to help improve dlwithit's compatibility with more sites. This helps identify which websites need better support.</p>
-    <p class="muted">No personal information is collected — only the URL and technical error details are sent.</p>
   </section>
 
 </div>
