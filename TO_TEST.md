@@ -7,7 +7,7 @@ Last updated: 2026-11-03.
 ## 1. Install (do this first; everything below uses the installed app)
 
 - [ ] Quit any running dlwithit (menu bar icon › Quit).
-- [ ] Open `dist/dlwithit-installer-v2.0.0.pkg` (until the `claude/musing-morse-e78c5d` branch is merged it's in `.claude/worktrees/musing-morse-e78c5d/dist/`). It isn't signed yet, so right-click › Open if macOS blocks it. Pick both Chrome and Firefox.
+- [ ] Open `dist/dlwithit-installer-v2.0.0.pkg`. It isn't signed yet, so right-click › Open if macOS blocks it. Pick both Chrome and Firefox.
   - This replaces the old Qt app in /Applications with the new one. That's intended.
 - [ ] dlwithit opens from /Applications, and the window looks like the one you've been testing.
 - [ ] If macOS asks for Downloads-folder access, click Allow.
