@@ -9,7 +9,7 @@ set -e  # Exit on any error
 EXTENSION_DIR="extension_minimal"
 BUILD_DIR="dist/extension"
 OUTPUT_NAME="dlwithit-connector-firefox"
-VERSION="1.0.0"
+VERSION="2.0.0"
 
 # Colors for output
 RED='\033[0;31m'

@@ -1,147 +1,170 @@
 # dlwithit
 
-A browser extension + desktop app for downloading images and videos from the web.
+Save the videos and images you find on the web. Right-click a page, pick what you want, and it lands in a folder on your Mac.
 
-**macOS** &nbsp;|&nbsp; **Firefox** &nbsp;|&nbsp; **Chrome**
+**macOS 14 or later** &nbsp;|&nbsp; **Chrome** &nbsp;|&nbsp; **Firefox 140 or later**
+
+<!-- DEMO VIDEO: replace the line below with ![Demo](assets/screenshots/demo.mp4) or a GitHub CDN URL once recorded -->
+<!-- ![Demo](assets/screenshots/demo.mp4) -->
+
+![The dlwithit window with a project open: downloads waiting, downloading, converting and finished](assets/screenshots/app-window.png)
+
+![The same downloads as a gallery](assets/screenshots/gallery.png)
+
+<!-- Uncomment once captured: ![The right-click menu](assets/screenshots/context-menu.png) -->
 
 ---
 
 ## What it does
 
-dlwithit is a two-part tool: a browser extension (Firefox and Chrome) that detects media on any webpage, and a native macOS app that handles the actual downloading. Right-click on any page to pick images, grab videos from platforms like YouTube and Vimeo, or extract embedded video files that browsers can't normally save.
+dlwithit has two parts: a **browser extension** that finds the media on a page, and a **Mac app** that downloads it. It works with YouTube, Vimeo, Instagram, TikTok and hundreds of other sites, and it also finds video files buried in pages that your browser won't let you save.
 
-Built for designers, filmmakers, and creatives who need to quickly gather visual references. The app queues downloads with progress tracking, auto-converts WebM/VP9 to MP4, and can embed source URLs as metadata so you always know where something came from.
+It's made for designers, filmmakers and anyone gathering visual reference.
 
----
+## Install
 
-<!-- DEMO VIDEO: replace the line below with ![Demo](assets/screenshots/demo.mp4) or a GitHub CDN URL once recorded -->
-<!-- ![Demo](assets/screenshots/demo.mp4) -->
+1. Open **dlwithit-installer-v2.0.0.pkg**.
+2. This version isn't signed by Apple yet, so macOS will stop it the first time. Right-click the installer and choose **Open**, then **Open** again. (If that doesn't work, see [Troubleshooting](#troubleshooting).)
+3. Choose your browsers (Chrome, Firefox, or both) and finish the installer.
+4. Your browser opens and asks to add the **dlwithit Connector** extension. Click **Add**.
+5. Open dlwithit. If macOS asks to let it use your Downloads folder, click **Allow**.
 
-<!-- SCREENSHOTS: one or two stills showing the app window and context menu in use -->
-<!-- ![App window](assets/screenshots/app-window.png) -->
-<!-- ![Context menu](assets/screenshots/context-menu.png) -->
+The dlwithit icon now sits in your menu bar. Everything it needs (yt-dlp, ffmpeg) is built in.
 
----
+## Using it
 
-## Features
+### Right-click a page
 
-- **🏞️ Image Picker** — visual overlay to select and download images from any page
-- **▶️ Video Download** — uses yt-dlp to download from YouTube, Vimeo, Instagram, TikTok, and hundreds more; also scans pages for embedded video files (Mux, Squarespace, HLS streams, etc.)
-- **Metadata embedding** — saves the source URL inside downloaded files
-- **Convert to MP4** — auto-converts WebM/VP9 video to MP4 (H.264) so it plays in QuickTime, Premiere, etc. If a download bypasses auto-conversion, a **Convert to MP4** button appears on the completed item.
-- **Playlist support** — detects playlists and lets you pick which videos to download
-- **Organize by platform** — auto-sorts downloads into folders by source site
-- **Paste a URL** — escape hatch for direct media URLs when you can't use the extension (Safari/Edge users, links from Slack or iMessage). Click `▶ Paste a URL` at the bottom of the app window to expand the input. Page scanning for lazy-loaded media still needs the extension.
-- **Menu bar** — runs in the macOS menu bar; click the icon to show/hide the app window
-- **Auto-updates yt-dlp** — checks for updates and installs with one click
-
-## Supported Platforms
-
-| Component | Supported | Planned |
-|-----------|-----------|---------|
-| Desktop app | macOS | Windows |
-| Browser extension | Firefox, Chrome | — |
-
-## Installation
-
-### Desktop app
-
-1. Clone this repo and install dependencies:
-   ```
-   pip install PyQt5 flask flask-cors yt-dlp requests
-   ```
-2. Make sure `ffmpeg` is installed (`brew install ffmpeg` on macOS)
-3. Run the app:
-   ```
-   python native_app.py
-   ```
-
-### Firefox extension
-
-1. Open Firefox and go to `about:debugging#/runtime/this-firefox`
-2. Click **Load Temporary Add-on**
-3. Select `extension_minimal/manifest.json`
-
-For permanent installation, see [Firefox_Extension_Installation.md](Firefox_Extension_Installation.md).
-
-### Chrome extension
-
-1. Open Chrome and go to `chrome://extensions`
-2. Enable **Developer mode** (top-right toggle)
-3. Click **Load unpacked**
-4. Select the `extension_chrome/` folder
-
-## Usage
-
-Right-click on any webpage to see two options:
+Right-click anywhere on a web page and choose one of the two dlwithit items:
 
 | Menu item | What it does |
-|-----------|-------------|
-| 🏞️ Image Picker | Opens a visual selector — click images to download them |
-| ▶️ Video Download | Downloads via yt-dlp (YouTube, Vimeo, etc.) and scans for embedded video files (Mux, HLS, etc.) |
+|---|---|
+| 🏞️ **Image Picker** | Click the images you want. |
+| ▶️ **Video Download** | Finds the videos on the page and downloads them. |
 
-Downloads appear in the app's queue with progress bars, thumbnails, and status updates. Completed downloads have a "Show in Finder" button.
+> **Embedded players (Vimeo, YouTube):** right-click just *outside* the player frame. Right-clicking the video itself opens the player's own menu, which doesn't have dlwithit in it.
 
-## Keyboard Shortcuts
+**Keyboard shortcuts** do the same thing, and are faster once you know them:
 
-| Shortcut | Browser | Action |
-|----------|---------|--------|
-| `Cmd+F1` | Firefox | 🏞️ Image Picker |
-| `Cmd+F2` | Firefox | ▶️ Video Download |
-| `Cmd+Ctrl+1` | Chrome | 🏞️ Image Picker |
-| `Cmd+Ctrl+2` | Chrome | ▶️ Video Download |
+| | Chrome | Firefox |
+|---|---|---|
+| 🏞️ Image Picker | `⌘ ⌃ 1` | `⌘ F1` |
+| ▶️ Video Download | `⌘ ⌃ 2` | `⌘ F2` |
 
-These can be customized in your browser's extension shortcut settings:
-- **Firefox**: `about:addons` → gear icon → Manage Extension Shortcuts
-- **Chrome**: `chrome://extensions/shortcuts`
+On some keyboards Firefox's shortcuts need `fn` too (`fn ⌘ F1`). You can change them at `chrome://extensions/shortcuts` or, in Firefox, `about:addons` › gear icon › Manage Extension Shortcuts.
 
-> **Note for Firefox users:** On Macs where function keys control hardware features (brightness, volume, etc.), you may need to hold `Fn` as well — e.g. `Fn+Cmd+F1`. This depends on your keyboard settings in System Settings → Keyboard.
+### Image Picker
 
-## Settings
+A **Pick Images · Done** pill appears at the top of the page. Hover an image to see its size, and click to download it. dlwithit grabs the largest version the page offers.
 
-- **Save location** — default `~/Downloads/dlwithit`, or set a custom folder
-- **Organize by platform** — auto-create subfolders for YouTube, Instagram, etc.
-- **Metadata** — none, embedded in file, or sidecar files
-- **Auto-convert WebM/VP9 to MP4** — converts incompatible video formats to H.264 after download
-- **Keep original** — retain the original file after encoding
-- **System tray** — show/hide tray icon, minimize to tray on close
+Where several images are stacked on top of each other (slideshows, hover effects), clicking opens a panel of thumbnails: pick the ones you want, or **Download All**.
 
-## Updating dlwithit
+Press **Esc** or click **Done** when you're finished.
 
-The app checks for updates on launch and surfaces a clickable "Update available" link in Settings (next to the version number) when a new release is published. You'll also see a one-time macOS notification on launch when an update is waiting.
+### Video Download
 
-### App
+A **Video Download · Scanning…** pill shows while dlwithit looks through the page. If it finds one video, it downloads it. If it finds several (a playlist, or a portfolio page full of players), the app shows a list: tick the ones you want and click **Download**.
 
-When prompted, click the link in Settings — it opens the GitHub release page in your browser. Download the new installer and run it; the new version replaces the old install.
+**Apple product pages** (apple.com/imac, /mac-mini and so on) work too: dlwithit fetches the full-size animation files behind the page.
 
-### Firefox extension
+### No extension? Paste a link
 
-Open `about:addons`, remove the existing "dlwithit" extension, then install the new `.xpi` from the release page (drag onto Firefox or use Install Add-on From File).
+Copy a link and press **⌘V** in the dlwithit window, or click **+** in the toolbar (**⌘L**). Handy for links from Slack or Messages, or if you use Safari or Edge.
 
-### Chrome extension
+## The app window
 
-Open `chrome://extensions`, remove the existing "dlwithit" extension, then load the new unpacked extension folder from the release with **Load unpacked**.
+**Recent** shows this session's downloads. **Library** keeps everything you've ever downloaded, even after you clear Recent (**⌘K**). The sidebar also has **Downloading**, **Needs Attention** (failed or missing files), and one entry per site.
 
-> Extensions will auto-update via the Mozilla Add-ons store and Chrome Web Store in a future release.
+- **Projects:** pick or make one at the top of the sidebar. While a project is open, everything you download goes into its own folder.
+- **List or Gallery:** switch with the toolbar buttons, **⌘1** or **⌘2**. In Gallery, choose Fill or Fit for the thumbnails.
+- **Sort:** the ↑↓ button sorts by date, name, size, site or kind.
+- **Quick Look:** select something and press **Space**. Double-click to open it.
+- **Right-click** an item for Show in Finder, Copy Original Link, Retry and more.
+- **Convert to MP4:** some sites serve WebM video, which QuickTime and Premiere can't open. dlwithit converts it to MP4 automatically. If it didn't (you turned that off, or downloaded a `.webm` directly), click **Convert to MP4** on the item.
+- **See-through videos stay as they are.** Videos with a transparent background stay `.mov` or `.webm`, because converting to MP4 would lose the transparency.
+- **Missing files:** if you move or delete a download, dlwithit follows it where it can. If it can't, the item is marked **Missing**. Right-click › **Locate…** to point it at the file, or **Remove Missing…** to clear them out. Nothing on disk is touched.
+- **Something failed?** Right-click › **Error Details…** explains what went wrong. **Send Report** shares the error and the link with the developer, nothing else.
+
+### Menu bar
+
+Click the menu bar icon for a small panel: what's downloading, what just finished, where files are saved, and a button to open the main window.
+
+### Settings
+
+Click the gear in the toolbar for the common settings, or press **⌘,** for all of them:
+
+| Setting | |
+|---|---|
+| **Save to** | `~/Downloads/dlwithit` unless you choose another folder. |
+| **Organize by site** | Puts each site's downloads in its own subfolder. |
+| **Metadata** | Records where each file came from: **None**, **Embedded in file**, or **Sidecar files** (kept in a `_metadata` folder next to the download). |
+| **Convert WebM to MP4 automatically** | On by default. |
+| **Keep the original file** | Keeps the `.webm` next to the MP4. |
+| **Show in menu bar / Show in Dock** | Where dlwithit appears. |
+| **Open at login** | Starts dlwithit quietly in the menu bar when you log in. |
+| **Notify when downloads finish** | A macOS notification for each finished download. |
+
+## Updating
+
+dlwithit checks for new versions. When one is out, Settings shows **Get 2.x.x**: click it, download the new installer from GitHub, and run it. Your library and settings stay.
+
+The download engine (yt-dlp) is built into the app, so it updates when dlwithit does.
 
 ## Troubleshooting
 
-**YouTube downloads fail or return errors**
-Update yt-dlp — YouTube frequently changes its API. The app checks for updates automatically, or click the update link in settings.
+**"dlwithit can't be opened because it is from an unidentified developer"**
+Right-click the installer (or the app) › **Open**, then **Open**. You only need to do this once. If there's no Open button, go to System Settings › Privacy & Security, scroll down to the message about dlwithit, and click **Open Anyway**.
 
-**403 Forbidden errors on images**
-Some CDNs reject requests with unexpected headers. dlwithit uses a minimal-headers strategy that works with most CDNs, but some sites may still block downloads.
+**The browser didn't ask to add the extension**
+Firefox: drag the `.xpi` file from `/Applications/dlwithit.app/Contents/Resources/extensions/firefox` onto a Firefox window. Chrome: open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose `/Applications/dlwithit.app/Contents/Resources/extensions/chrome`. (To see inside the app, right-click it › Show Package Contents.)
 
-**Extension can't connect to the app**
-Make sure the app is running (check for the tray icon). The extension communicates via HTTP to `localhost:5555`.
+**"Add-on appears to be corrupt" in Firefox**
+Your Firefox is too old. dlwithit needs Firefox 140 or later: Help › About Firefox.
 
-**Videos not detected on a page**
-▶️ Video Download scans the page source for embedded video URLs in scripts, data attributes, and metadata. Some sites lazy-load video — if nothing is detected, scroll to the video and let it start playing for a few seconds, then invoke ▶️ Video Download again. If the video still doesn't appear, the URL may be loaded dynamically after user interaction and may not be capturable.
+**Nothing happens when I use the extension**
+dlwithit should open by itself. If it doesn't, open it from Applications and try again.
 
-## Built With
+**Video Download finds nothing**
+Some pages only load their video once you get to it. Scroll to the video, let it play for a few seconds, and try again.
 
+**A site refuses the download**
+Some sites block downloads, and private or removed posts can't be fetched. Error Details explains which. If a big site like YouTube suddenly stops working, a dlwithit update usually fixes it.
+
+---
+
+## For developers
+
+The Python engine (`engine_main.py`, `core/`, `api/`) does all the downloading and runs headless behind a local API on `localhost:5555` ([ENGINE_API.md](ENGINE_API.md)). The SwiftUI app in `mac/` is the interface. See [NATIVE_UI_PLAN.md](NATIVE_UI_PLAN.md) for the architecture.
+
+**Run from source** (needs Xcode, Python 3.12 and `brew install ffmpeg deno`):
+
+```
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+xcodebuild -project mac/dlwithit.xcodeproj -target dlwithit -configuration Debug SYMROOT=build build
+open mac/build/Debug/dlwithit.app
+```
+
+A Debug build starts the repo's `.venv` engine itself.
+
+**Build the installer:**
+
+```
+.venv/bin/pyinstaller --noconfirm engine.spec
+xcodebuild -project mac/dlwithit.xcodeproj -target dlwithit -configuration Release SYMROOT=build build
+bash scripts/build_pkg.sh
+```
+
+**Load the extensions unpacked:** Chrome › `chrome://extensions` › Developer mode › Load unpacked › `extension_chrome/`. Firefox › `about:debugging#/runtime/this-firefox` › Load Temporary Add-on › `extension_minimal/manifest.json`.
+
+**Tests:** `.venv/bin/pytest -q -m "not slow" --ignore=tests/test_real_downloads.py`
+
+## Built with
+
+[SwiftUI](https://developer.apple.com/xcode/swiftui/) ·
 [Python](https://python.org) ·
-[PyQt5](https://riverbankcomputing.com/software/pyqt/) ·
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) ·
 [Flask](https://flask.palletsprojects.com/) ·
 [ffmpeg](https://ffmpeg.org/)
+
+[MIT License](LICENSE)

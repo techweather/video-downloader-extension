@@ -18,7 +18,7 @@
 set -euo pipefail
 
 # === Config =========================================================
-VERSION="1.0.0"
+VERSION="2.0.0"
 APP_BUNDLE_ID="com.dlwithit.app"
 FIREFOX_BUNDLE_ID="com.dlwithit.firefox"
 CHROME_BUNDLE_ID="com.dlwithit.chrome"

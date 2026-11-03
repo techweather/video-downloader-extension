@@ -40,7 +40,7 @@
         <pkg-ref id="com.dlwithit.chrome"/>
     </choice>
 
-    <pkg-ref id="com.dlwithit.app"     version="1.0.0">dlwithit-app.pkg</pkg-ref>
-    <pkg-ref id="com.dlwithit.firefox" version="1.0.0">dlwithit-firefox.pkg</pkg-ref>
-    <pkg-ref id="com.dlwithit.chrome"  version="1.0.0">dlwithit-chrome.pkg</pkg-ref>
+    <pkg-ref id="com.dlwithit.app"     version="2.0.0">dlwithit-app.pkg</pkg-ref>
+    <pkg-ref id="com.dlwithit.firefox" version="2.0.0">dlwithit-firefox.pkg</pkg-ref>
+    <pkg-ref id="com.dlwithit.chrome"  version="2.0.0">dlwithit-chrome.pkg</pkg-ref>
 </installer-gui-script>
