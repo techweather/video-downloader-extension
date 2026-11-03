@@ -117,6 +117,7 @@ class FlaskServer:
         engine.pick_changed.connect(lambda pick: self.events.publish('pick', pick))
         engine.pick_closed.connect(lambda pick_id: self.events.publish('pick_closed', {'id': pick_id}))
         engine.settings_changed.connect(lambda s: self.events.publish('settings', s))
+        engine.projects_changed.connect(lambda p: self.events.publish('projects', p))
 
     # ---- extension endpoints ----------------------------------------------
 
@@ -219,7 +220,7 @@ class FlaskServer:
                 return jsonify({"error": "Missing or wrong token"}), 401
             return None
 
-        def engine_call(fn, *args):
+        def engine_call(fn, *args, missing="No such download"):
             """Run an engine action, turning its refusals into HTTP errors."""
             from core.engine import EngineError
             try:
@@ -227,7 +228,7 @@ class FlaskServer:
             except EngineError as e:
                 return _error(str(e), 400)
             except KeyError:
-                return _error("No such download", 404)
+                return _error(missing, 404)
 
         def _error(message, status):
             response = jsonify({"error": message})
@@ -309,6 +310,7 @@ class FlaskServer:
             return jsonify(self.engine.library.entries(
                 source=request.args.get('source') or None,
                 state=request.args.get('state') or None,
+                project_id=request.args.get('project', type=int),
                 limit=max(1, min(limit, 5000))))
 
         @app.route('/app/library/sources', methods=['GET'])
@@ -334,6 +336,39 @@ class FlaskServer:
             if not self.engine.library.remove(entry_id):
                 return _error("Not in the library", 404)
             return jsonify({"ok": True})
+
+        @app.route('/app/projects', methods=['GET'])
+        def app_projects():
+            return jsonify(self.engine.projects())
+
+        @app.route('/app/projects', methods=['POST'])
+        def app_create_project():
+            name = body().get('name')
+            if not isinstance(name, str):
+                return _error("name must be text", 400)
+            result = engine_call(self.engine.create_project, name)
+            return result if isinstance(result, Response) else jsonify(result)
+
+        @app.route('/app/projects/current', methods=['POST'])
+        def app_switch_project():
+            project_id = body().get('id')
+            if project_id is not None and (not isinstance(project_id, int) or isinstance(project_id, bool)):
+                return _error("id must be a project id or null", 400)
+            result = engine_call(self.engine.set_current_project, project_id, missing="No such project")
+            return result if isinstance(result, Response) else jsonify(result)
+
+        @app.route('/app/projects/<int:project_id>', methods=['PATCH'])
+        def app_rename_project(project_id):
+            name = body().get('name')
+            if not isinstance(name, str):
+                return _error("name must be text", 400)
+            result = engine_call(self.engine.rename_project, project_id, name, missing="No such project")
+            return result if isinstance(result, Response) else jsonify(result)
+
+        @app.route('/app/projects/<int:project_id>', methods=['DELETE'])
+        def app_delete_project(project_id):
+            result = engine_call(self.engine.delete_project, project_id, missing="No such project")
+            return result if isinstance(result, Response) else jsonify({"ok": True})
 
         @app.route('/app/settings', methods=['GET'])
         def app_get_settings():
@@ -363,6 +398,7 @@ class FlaskServer:
             "jobs": self.engine.jobs(),
             "picks": self.engine.picks(),
             "settings": self.engine.get_settings(),
+            "projects": self.engine.projects(),
             "version": __version__,
             "ytdlp_version": get_ytdlp_version(),
         }

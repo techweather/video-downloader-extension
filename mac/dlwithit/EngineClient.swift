@@ -19,6 +19,7 @@ struct EngineClient: Sendable {
         case pick(Pick)
         case pickClosed(String)
         case settings(EngineSettings)
+        case projects([Project])
     }
 
     static let decoder: JSONDecoder = {
@@ -122,6 +123,7 @@ struct EngineClient: Sendable {
             case "pick": return .pick(try decoder.decode(Pick.self, from: data))
             case "pick_closed": return .pickClosed(try decoder.decode(IDOnly.self, from: data).id)
             case "settings": return .settings(try decoder.decode(EngineSettings.self, from: data))
+            case "projects": return .projects(try decoder.decode([Project].self, from: data))
             default: return nil
             }
         } catch {

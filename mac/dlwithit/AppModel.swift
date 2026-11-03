@@ -18,12 +18,16 @@ final class AppModel {
     var picks: [Pick] = []
     var library: [LibraryEntry] = []
     var settings: EngineSettings?
+    var projects: [Project] = []          // most recently used first
     var ytdlpVersion: String?
     var engineVersion: String?
     var updateInfo: UpdateInfo?
     var checkingForUpdates = false
 
     var showAddLink = false               // the toolbar's Download Link popover
+    var showNewProject = false            // the New Project sheet
+    var renamingProject: Project?         // the Rename Project sheet
+    var deletingProject: Project?         // the Delete Project confirmation
     var alert: AlertMessage?
 
     struct AlertMessage: Identifiable, Equatable {
@@ -97,6 +101,7 @@ final class AppModel {
             jobs = snap.jobs
             picks = snap.picks
             settings = snap.settings
+            projects = snap.projects ?? []
             engineVersion = snap.version
             ytdlpVersion = snap.ytdlpVersion
             connection = .connected
@@ -135,6 +140,9 @@ final class AppModel {
 
         case .settings(let s):
             settings = s
+
+        case .projects(let list):
+            projects = list
         }
     }
 
@@ -162,6 +170,7 @@ final class AppModel {
     /// What a sidebar entry contains.
     func items(in collection: Collection) -> [DisplayItem] {
         switch collection {
+        case .project(let id): libraryItems.filter { $0.projectId == id }
         case .recent: recentItems
         case .library: libraryItems
         case .downloading: libraryItems.filter(\.isActive)
@@ -194,13 +203,75 @@ final class AppModel {
         return counts.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.map(\.key)
     }
 
-    var saveFolderName: String {
-        guard let path = settings?.savePath else { return "Downloads" }
+    /// Where the next download goes, shortened: the project folder while one is current.
+    var saveFolderName: String { Self.shortPath(settings?.savePath) }
+
+    /// The save folder without a project (what Settings changes).
+    var baseSaveFolderName: String { Self.shortPath(settings?.baseSavePath ?? settings?.savePath) }
+
+    private static func shortPath(_ path: String?) -> String {
+        guard let path else { return "Downloads" }
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         if path.hasPrefix(home + "/") {
             return String(path.dropFirst(home.count + 1))
         }
         return path
+    }
+
+    // MARK: - Projects
+
+    var currentProject: Project? { settings?.currentProject }
+
+    /// The project menu's list: the last few used, most recent first.
+    var recentProjects: [Project] { Array(projects.prefix(8)) }
+
+    /// A sidebar entry's name, as the window title shows it.
+    func title(of collection: Collection) -> String {
+        if case .project(let id) = collection {
+            return projects.first { $0.id == id }?.name ?? currentProject?.name ?? "Project"
+        }
+        return collection.title
+    }
+
+    /// Bring the window forward (the sheet lives there) and ask for the new project's name.
+    func requestNewProject() {
+        onAttentionNeeded?()
+        showNewProject = true
+    }
+
+    /// Make a project and switch to it. Throws the engine's message (e.g. a taken name) for the sheet.
+    func createProject(named name: String) async throws {
+        guard let client else { throw EngineClient.Failure(message: "The download engine isn't running.") }
+        let _: Project = try await client.post("app/projects", ["name": name])
+    }
+
+    /// Switch to a project, or back to No Project with nil. Nothing on disk moves.
+    func switchProject(to project: Project?) {
+        perform("Couldn't switch projects") { client in
+            let body: [String: any Sendable] = ["id": project.map { $0.id as any Sendable } ?? NSNull()]
+            let updated: EngineSettings = try await client.post("app/projects/current", body)
+            self.settings = updated
+        }
+    }
+
+    func closeProject() { switchProject(to: nil) }
+
+    func renameProject(_ project: Project, to name: String) async throws {
+        guard let client else { throw EngineClient.Failure(message: "The download engine isn't running.") }
+        let _: Project = try await client.patch("app/projects/\(project.id)", ["name": name])
+        refreshLibrary()            // its downloads' paths moved with the folder
+    }
+
+    func deleteProject(_ project: Project) {
+        perform("Couldn't delete the project") { client in
+            try await client.delete("app/projects/\(project.id)")
+            self.refreshLibrary()   // its downloads now belong to no project
+        }
+    }
+
+    func showInFinder(_ project: Project) {
+        try? FileManager.default.createDirectory(atPath: project.folder, withIntermediateDirectories: true)
+        NSWorkspace.shared.open(URL(fileURLWithPath: project.folder))
     }
 
     // MARK: - Actions
@@ -294,7 +365,7 @@ final class AppModel {
         panel.canCreateDirectories = true
         panel.prompt = "Save Here"
         panel.message = "Choose where dlwithit saves downloads"
-        if let path = settings?.savePath { panel.directoryURL = URL(fileURLWithPath: path) }
+        if let path = settings?.baseSavePath ?? settings?.savePath { panel.directoryURL = URL(fileURLWithPath: path) }
         guard panel.runModal() == .OK, let url = panel.url else { return }
         updateSettings(["use_custom_location": true, "custom_location": url.path])
     }
@@ -303,8 +374,9 @@ final class AppModel {
         updateSettings(["use_custom_location": false])
     }
 
-    func showSaveFolder() {
-        guard let path = settings?.savePath else { return }
+    /// Show where downloads go; `base` shows the save folder itself even while a project is current.
+    func showSaveFolder(base: Bool = false) {
+        guard let path = base ? (settings?.baseSavePath ?? settings?.savePath) : settings?.savePath else { return }
         try? FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
         NSWorkspace.shared.open(URL(fileURLWithPath: path))
     }
