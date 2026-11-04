@@ -12,6 +12,9 @@
 //   toast:  { title, body?, type?: 'info'|'warning', sticky? } shows a toast, null hides it
 
 function dlwithitPageUI(command) {
+  // Chrome passes `command` as JSON text: its injection drops null-valued keys, and
+  // `banner: null` / `toast: null` are how the pill and toasts get hidden.
+  if (typeof command === 'string') command = JSON.parse(command);
   // One host per page, reused across injections (they share this window).
   let ui = window.__dlwithitPageUI;
   if (!ui || !ui.host.isConnected) {
