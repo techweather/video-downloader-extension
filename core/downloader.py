@@ -88,6 +88,14 @@ def direct_video_filename(title, url):
     return safe_title, ext
 
 
+def title_is_just_filename(info, url, our_title):
+    """True when yt-dlp's title for a plain file is only its file name and we already have a better one."""
+    if not our_title or (info.get('extractor') or '').lower() != 'generic':
+        return False
+    stem = os.path.splitext(os.path.basename(urlparse(url).path))[0]
+    return bool(stem) and (info.get('title') or '') == stem
+
+
 def build_format_string(quality, extractor_key=None):
     """Return the yt-dlp format selector for a quality setting and site."""
     if quality == 'best' and extractor_key == 'ArchiveOrg':
@@ -1244,7 +1252,12 @@ class DownloadWorker(WorkerThread):
                             # Emit thumbnail URL to update the UI
                             self.status_update.emit(self.current_download_id, f'thumbnail:{thumbnail_url}')
                         # Real title, so a pasted link's placeholder name gets replaced
-                        if info.get('title') and not ytdlp_title_is_useless:
+                        # (but not the extension's title by a bare file name).
+                        our_title = download.get('title') or ''
+                        if our_title in ('video', download['url']):   # placeholders, not titles
+                            our_title = ''
+                        if (info.get('title') and not ytdlp_title_is_useless
+                                and not title_is_just_filename(info, download['url'], our_title)):
                             self.status_update.emit(self.current_download_id, f"title:{info['title']}")
                         
                     

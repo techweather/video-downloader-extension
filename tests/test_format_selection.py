@@ -160,3 +160,25 @@ class TestArchiveOrgSelection:
         assert "'format_note': f.get('source')" in source, (
             "yt-dlp's archive.org extractor changed how it labels files — "
             "re-check ARCHIVE_ORG_FORMAT in core/downloader.py")
+
+
+class TestTitleIsJustFilename:
+    """The extension's title survives yt-dlp naming a plain file after itself."""
+
+    def test_generic_filename_title_is_ignored(self):
+        from core.downloader import title_is_just_filename
+        info = {'extractor': 'generic', 'title': 'reel-02'}
+        assert title_is_just_filename(info, 'http://x.test/media/reel-02.mp4', 'Back of the Mike (1938)')
+
+    def test_real_titles_still_win(self):
+        from core.downloader import title_is_just_filename
+        assert not title_is_just_filename({'extractor': 'generic', 'title': 'Back of the Mike'},
+                                          'http://x.test/reel-02.mp4', 'reel')
+        assert not title_is_just_filename({'extractor': 'youtube', 'title': 'watch'},
+                                          'https://youtube.com/watch', 'Mine')
+
+    def test_no_title_of_our_own(self):
+        from core.downloader import title_is_just_filename
+        assert not title_is_just_filename({'extractor': 'generic', 'title': 'reel-02'},
+                                          'http://x.test/reel-02.mp4', '')
+
