@@ -455,7 +455,7 @@ function showPageUI(tabId, command) {
   chrome.scripting.executeScript({
     target: { tabId },
     func: dlwithitPageUI,
-    args: [command]
+    args: [JSON.stringify(command)]   // as text: Chrome drops null-valued keys from args
   }).catch(() => {});  // Cosmetic — never let it break the scan.
 }
 
