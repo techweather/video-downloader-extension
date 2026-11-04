@@ -93,6 +93,30 @@ class TestEngineProjects:
         assert settings['base_save_path'] == str(tmp_path / 'saves')
         assert engine.project_events[-1] == ['Nike Spring']
 
+    def test_create_in_a_chosen_location(self, engine, tmp_path):
+        work = tmp_path / 'Work'
+        work.mkdir()
+        project = engine.create_project('Nike', str(work))
+        assert (work / 'Nike').is_dir()
+        assert project['folder'] == str(work / 'Nike')
+        assert engine.get_settings()['save_path'] == str(work / 'Nike')
+        job_id = engine.submit(video_payload())['job_id']
+        assert engine.download_queue.queue[0]['save_path'] == str(work / 'Nike')
+        assert engine.get_job(job_id)['project_id'] == project['id']
+
+    def test_existing_folder_with_the_name_is_used_as_is(self, engine, tmp_path):
+        (tmp_path / 'Work' / 'Nike').mkdir(parents=True)
+        (tmp_path / 'Work' / 'Nike' / 'brief.pdf').write_text('x')
+        engine.create_project('Nike', str(tmp_path / 'Work'))
+        assert (tmp_path / 'Work' / 'Nike' / 'brief.pdf').exists()
+
+    def test_missing_location_is_refused(self, engine, tmp_path):
+        with pytest.raises(EngineError):
+            engine.create_project('Nike', str(tmp_path / 'gone'))
+        with pytest.raises(EngineError):
+            engine.create_project('Nike', 'relative/path')
+        assert engine.projects() == []
+
     def test_names_must_be_present_and_unique(self, engine):
         engine.create_project('Nike')
         with pytest.raises(EngineError):
@@ -220,6 +244,7 @@ class TestProjectEndpoints:
         assert client.get('/app/projects').status_code == 401
         assert client.post('/app/projects', json={'name': ' '}, headers=AUTH).status_code == 400
         assert client.post('/app/projects', json={}, headers=AUTH).status_code == 400
+        assert client.post('/app/projects', json={'name': 'X', 'location': 5}, headers=AUTH).status_code == 400
         assert client.post('/app/projects/current', json={'id': 'x'}, headers=AUTH).status_code == 400
         r = client.post('/app/projects/current', json={'id': 9}, headers=AUTH)
         assert r.status_code == 404 and r.json['error'] == 'No such project'
