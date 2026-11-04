@@ -81,6 +81,7 @@ struct ProjectNameSheet: View {
     @State private var name = ""
     @State private var error: String?
     @State private var working = false
+    @State private var location: URL?          // nil = inside the save folder
     @FocusState private var fieldFocused: Bool
 
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -99,6 +100,25 @@ struct ProjectNameSheet: View {
                 .focused($fieldFocused)
                 .onSubmit(submit)
                 .onChange(of: name) { error = nil }
+            if isCreate {
+                LabeledContent("Save in:") {
+                    Menu {
+                        Button {
+                            location = nil
+                        } label: {
+                            Label(model.baseSaveFolderName, systemImage: location == nil ? "checkmark" : "folder")
+                        }
+                        if let location {
+                            Button {} label: { Label(AppModel.shortPath(location.path), systemImage: "checkmark") }
+                        }
+                        Divider()
+                        Button("Other…", action: chooseLocation)
+                    } label: {
+                        Label(locationName, systemImage: "folder")
+                    }
+                    .fixedSize()
+                }
+            }
             if let error {
                 Text(error)
                     .font(.callout)
@@ -128,10 +148,28 @@ struct ProjectNameSheet: View {
         return false
     }
 
+    private var locationName: String {
+        location.map { AppModel.shortPath($0.path) } ?? model.baseSaveFolderName
+    }
+
+    /// Pick any folder for the project's folder to go in.
+    private func chooseLocation() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.prompt = "Choose"
+        panel.message = "Choose where the project's folder goes"
+        if let path = location?.path ?? model.settings?.baseSavePath { panel.directoryURL = URL(fileURLWithPath: path) }
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        location = url
+        error = nil
+    }
+
     private var explanation: String {
         switch purpose {
         case .create:
-            "Everything you download saves to a folder with this name inside \(model.baseSaveFolderName), until you close the project."
+            "Everything you download saves to a folder with this name, until you close the project. If the folder is already there, dlwithit uses it."
         case .rename:
             "The project's folder is renamed too. Downloads already in it stay with it."
         }
@@ -144,7 +182,7 @@ struct ProjectNameSheet: View {
             defer { working = false }
             do {
                 switch purpose {
-                case .create: try await model.createProject(named: trimmed)
+                case .create: try await model.createProject(named: trimmed, in: location)
                 case .rename(let project): try await model.renameProject(project, to: trimmed)
                 }
                 dismiss()

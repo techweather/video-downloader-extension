@@ -344,9 +344,12 @@ class FlaskServer:
         @app.route('/app/projects', methods=['POST'])
         def app_create_project():
             name = body().get('name')
+            location = body().get('location')
             if not isinstance(name, str):
                 return _error("name must be text", 400)
-            result = engine_call(self.engine.create_project, name)
+            if location is not None and not isinstance(location, str):
+                return _error("location must be a folder path or null", 400)
+            result = engine_call(self.engine.create_project, name, location)
             return result if isinstance(result, Response) else jsonify(result)
 
         @app.route('/app/projects/current', methods=['POST'])

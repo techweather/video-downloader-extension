@@ -209,7 +209,7 @@ final class AppModel {
     /// The save folder without a project (what Settings changes).
     var baseSaveFolderName: String { Self.shortPath(settings?.baseSavePath ?? settings?.savePath) }
 
-    private static func shortPath(_ path: String?) -> String {
+    static func shortPath(_ path: String?) -> String {
         guard let path else { return "Downloads" }
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         if path.hasPrefix(home + "/") {
@@ -240,9 +240,12 @@ final class AppModel {
     }
 
     /// Make a project and switch to it. Throws the engine's message (e.g. a taken name) for the sheet.
-    func createProject(named name: String) async throws {
+    /// `location` is the folder the project's folder goes in; nil means the save folder.
+    func createProject(named name: String, in location: URL? = nil) async throws {
         guard let client else { throw EngineClient.Failure(message: "The download engine isn't running.") }
-        let _: Project = try await client.post("app/projects", ["name": name])
+        var body: [String: any Sendable] = ["name": name]
+        if let location { body["location"] = location.path }
+        let _: Project = try await client.post("app/projects", body)
     }
 
     /// Switch to a project, or back to No Project with nil. Nothing on disk moves.

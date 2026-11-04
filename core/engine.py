@@ -292,14 +292,25 @@ class Engine:
         """Every project, most recently used first."""
         return self.library.projects()
 
-    def create_project(self, name):
-        """Make a project folder inside the save folder and switch to it. Returns the project."""
+    def create_project(self, name, location=None):
+        """Make a project folder and switch to it. Returns the project.
+
+        The folder is named after the project and goes inside `location` (a folder
+        the user chose), or inside the save folder when no location is given. A
+        folder with that name that's already there is used as it is.
+        """
         name = project_folder_name(name)
         if not name:
             raise EngineError("Give the project a name.")
         if any(p['name'].casefold() == name.casefold() for p in self.projects()):
             raise EngineError(f"There's already a project called “{name}”. Pick it from the project menu.")
-        folder = Path(self.get_settings()['base_save_path']) / name
+        if location is None:
+            parent = Path(self.get_settings()['base_save_path'])
+        else:
+            parent = Path(location).expanduser()
+            if not parent.is_absolute() or not parent.is_dir():
+                raise EngineError(f"The folder {location} isn't there any more. Choose another.")
+        folder = parent / name
         try:
             folder.mkdir(parents=True, exist_ok=True)
         except OSError as e:

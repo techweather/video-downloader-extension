@@ -59,7 +59,7 @@ When the Qt window runs instead (`native_app.py`), there is no engine: `/app/…
   "count": 12 }                    // downloads recorded under it
 ```
 
-Names are cleaned up to be safe folder names (no `/ \ : * ? " < > |`, no leading dots, at most 80 characters) and must be unique, ignoring case. The folder is `<base_save_path>/<name>`, made at creation and stored, so changing the save folder later doesn't move a project. Closing, switching and deleting never touch files on disk; deleting a project keeps its downloads in the library under no project. Renaming renames the folder too (refused while one of its downloads is running, or if another folder already has that name) and library paths inside it follow.
+Names are cleaned up to be safe folder names (no `/ \ : * ? " < > |`, no leading dots, at most 80 characters) and must be unique, ignoring case. The folder is `<location>/<name>` when the user chose a location, else `<base_save_path>/<name>`; it's made at creation (an existing folder with that name is used as is) and stored, so changing the save folder later doesn't move a project. Closing, switching and deleting never touch files on disk; deleting a project keeps its downloads in the library under no project. Renaming renames the folder too (refused while one of its downloads is running, or if another folder already has that name) and library paths inside it follow.
 
 **Settings** — `encode_vp9`, `keep_original`, `organize_by_platform`, `metadata_option` (`none` | `embedded` | `sidecar`), `use_custom_location`, `custom_location`, and read-only `save_path` (where the next download goes: the project folder when one is current), `base_save_path` (the save folder without a project), `default_save_path`, `current_project` (a project, or null). Stored in `~/.dlwithit_settings.json`, shared with the Qt app; the current project is kept there as `current_project` (its id).
 
@@ -85,7 +85,7 @@ Names are cleaned up to be safe folder names (no `/ \ : * ? " < > |`, no leading
 | PATCH | `/app/library/<id>` | `{file_path}` | entry — the file was found somewhere new |
 | DELETE | `/app/library/<id>` | | `{ok}` — forgets the entry, never the file |
 | GET | `/app/projects` | | projects, most recently used first |
-| POST | `/app/projects` | `{name}` | project — makes its folder and makes it current · 400 on an empty or taken name |
+| POST | `/app/projects` | `{name, location?}` | project — makes its folder (inside `location`, else inside the save folder) and makes it current · 400 on an empty or taken name, or a missing location |
 | POST | `/app/projects/current` | `{id}` (or `{id: null}` for No Project) | settings · 404 for an unknown id |
 | PATCH | `/app/projects/<id>` | `{name}` | project — renamed, folder too · 400 when refused |
 | DELETE | `/app/projects/<id>` | | `{ok}` — forgets it (back to No Project if it was current); files untouched |
