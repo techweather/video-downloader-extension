@@ -16,6 +16,7 @@ Last updated: 2026-11-03. About 20 minutes in total.
 - [ ] **Menu bar icon:** click it. You should see "In Progress" / "Finished", Clear, and Open Window.
 - [ ] **New Project › Save in › Other…:** pick any folder and create the project. Downloads land in `<that folder>/<name>`.
 - [ ] **Project switcher** (top of the sidebar) › Rename… and Delete…: each opens its sheet, and Delete asks before going ahead.
+- [ ] **App icon:** System Settings › Appearance › icon style: try Dark, Clear and Tinted. The Dock icon should match the round-2 option 3 sheet (mint symbol, black pixels in Dark).
 - [ ] **Notifications:** start a download and switch to another app. A "Downloaded" banner should appear. If it doesn't: System Settings › Notifications › dlwithit › Allow.
 
 ## 3. Extensions (reload them first, ~10 min)
