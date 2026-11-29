@@ -158,6 +158,7 @@ class TestBundlePath:
         with mock.patch.object(sys, "frozen", False, create=True):
             assert macos._bundle_path() == "/Applications/dlwithit.app"
 
+    @pytest.mark.skipif(sys.platform != 'darwin', reason='macOS path layout')
     def test_walks_up_from_frozen_executable(self):
         fake_exe = "/Applications/dlwithit.app/Contents/MacOS/dlwithit"
         with mock.patch.object(sys, "frozen", True, create=True), \

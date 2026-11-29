@@ -79,6 +79,7 @@ class TestMacUnchanged:
     def test_homebrew_fallbacks(self, mac):
         assert '/opt/homebrew/bin/exiftool' in oslayer.system_exiftool_fallbacks()
 
+    @pytest.mark.skipif(sys.platform == 'win32', reason='Windows has no Unix file modes')
     def test_restrict_to_user_is_0600(self, mac, tmp_path):
         f = tmp_path / 'engine.json'
         f.write_text('{}')

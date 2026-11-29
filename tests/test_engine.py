@@ -5,6 +5,8 @@ The workers are never started: tests play the worker's part by emitting its
 signals directly, so nothing is downloaded.
 """
 
+from pathlib import Path
+
 import pytest
 
 from core.engine import Engine, EngineError
@@ -314,7 +316,7 @@ class TestSettings:
     def test_defaults_and_save_path(self, engine):
         s = engine.get_settings()
         assert s['encode_vp9'] is True and s['metadata_option'] == 'none'
-        assert s['save_path'].endswith('Downloads/dlwithit')
+        assert Path(s['save_path']).parts[-2:] == ('Downloads', 'dlwithit')
 
     def test_update_keeps_keys_the_engine_does_not_own(self, engine, store):
         engine.update_settings({'keep_original': True})
