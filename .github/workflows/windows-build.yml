@@ -56,7 +56,8 @@ jobs:
           Expand-Archive deno.zip -DestinationPath $v -Force
           $exifVer = (Invoke-WebRequest https://exiftool.org/ver.txt).Content.Trim()
           Write-Host "exiftool: $exifVer"
-          Invoke-WebRequest "https://exiftool.org/exiftool-$($exifVer)_64.zip" -OutFile exiftool.zip
+          # The Windows zip is hosted on SourceForge (exiftool.org links there).
+          Invoke-WebRequest "https://sourceforge.net/projects/exiftool/files/exiftool-$($exifVer)_64.zip/download" -OutFile exiftool.zip -UserAgent "Wget"
           Expand-Archive exiftool.zip -DestinationPath exiftool-x
           $root = (Get-ChildItem exiftool-x -Directory | Select-Object -First 1).FullName
           New-Item -ItemType Directory -Force "$v\exiftool" | Out-Null
