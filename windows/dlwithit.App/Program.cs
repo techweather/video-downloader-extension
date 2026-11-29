@@ -28,7 +28,7 @@ public static class Program
         }
         current.Activated += (_, e) => App.Instance?.OnRedirectedActivation(e);
 
-        Microsoft.UI.Xaml.Application.Start(_ =>
+        Microsoft.UI.Xaml.Application.Start(p =>
         {
             var context = new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread());
             SynchronizationContext.SetSynchronizationContext(context);
