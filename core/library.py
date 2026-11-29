@@ -13,7 +13,6 @@ the files either.
 
 import os
 import sqlite3
-import sys
 import threading
 import time
 from pathlib import Path
@@ -27,17 +26,8 @@ PROJECT_COLUMNS = ('id', 'name', 'folder', 'created_at', 'last_used_at')
 LIBRARY_STATES = frozenset({'done', 'skipped', 'failed'})
 
 
-def app_support_dir():
-    """Per-user folder for dlwithit's own data (library, engine info)."""
-    if sys.platform == 'darwin':
-        base = Path.home() / 'Library' / 'Application Support'
-    elif sys.platform == 'win32':
-        base = Path(os.environ.get('APPDATA', Path.home() / 'AppData' / 'Roaming'))
-    else:
-        base = Path(os.environ.get('XDG_DATA_HOME', Path.home() / '.local' / 'share'))
-    path = base / 'dlwithit'
-    path.mkdir(parents=True, exist_ok=True)
-    return path
+# Kept here so existing imports (engine_main, tests) keep working; see core/oslayer.py.
+from .oslayer import app_support_dir  # noqa: E402,F401
 
 
 class Library:

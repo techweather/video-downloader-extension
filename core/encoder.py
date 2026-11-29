@@ -10,6 +10,8 @@ from pathlib import Path
 from queue import Queue
 from typing import Optional, Callable, Dict, Any
 
+from .oslayer import exe_name, no_window_kwargs
+
 
 def bundled_binaries_dir() -> Optional[str]:
     """Folder holding bundled ffmpeg/ffprobe/deno in a frozen build; None when running from source.
@@ -29,13 +31,13 @@ def bundled_binaries_dir() -> Optional[str]:
 def get_ffmpeg_bin() -> str:
     """Return the absolute path to ffmpeg, whether running from source or a bundled app."""
     folder = bundled_binaries_dir()
-    return os.path.join(folder, 'ffmpeg') if folder else 'ffmpeg'
+    return os.path.join(folder, exe_name('ffmpeg')) if folder else 'ffmpeg'
 
 
 def get_ffprobe_bin() -> str:
     """Return the absolute path to ffprobe, whether running from source or a bundled app."""
     folder = bundled_binaries_dir()
-    return os.path.join(folder, 'ffprobe') if folder else 'ffprobe'
+    return os.path.join(folder, exe_name('ffprobe')) if folder else 'ffprobe'
 
 
 def get_ffmpeg_dir() -> Optional[str]:
@@ -61,7 +63,7 @@ def detect_video_codec(filepath: str) -> Optional[str]:
         result = subprocess.run(
             [ffprobe, '-v', 'error', '-select_streams', 'v:0',
              '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', filepath],
-            capture_output=True, text=True, timeout=30
+            capture_output=True, text=True, timeout=30, **no_window_kwargs()
         )
         codec = result.stdout.strip().lower()
         return codec if codec else None
@@ -106,7 +108,7 @@ def video_has_alpha(filepath: str) -> bool:
             [ffprobe, '-v', 'error', '-select_streams', 'v:0',
              '-show_entries', 'stream=codec_name,pix_fmt:stream_tags=alpha_mode',
              '-of', 'json', filepath],
-            capture_output=True, text=True, timeout=30
+            capture_output=True, text=True, timeout=30, **no_window_kwargs()
         )
         streams = json.loads(result.stdout or '{}').get('streams') or []
     except Exception:
@@ -137,7 +139,7 @@ def _webm_alpha_is_used(filepath: str, codec: Optional[str]) -> bool:
             [get_ffmpeg_bin(), '-v', 'error', '-c:v', decoder, '-t', '5', '-i', filepath,
              '-an', '-vf', 'alphaextract,signalstats,metadata=mode=print:file=-',
              '-f', 'null', '-'],
-            capture_output=True, text=True, timeout=60
+            capture_output=True, text=True, timeout=60, **no_window_kwargs()
         )
     except Exception:
         return True
@@ -278,7 +280,8 @@ class VideoEncoder:
                 cmd,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                universal_newlines=True
+                universal_newlines=True,
+                **no_window_kwargs()
             )
 
             def _drain_stderr(pipe):
@@ -352,7 +355,7 @@ class VideoEncoder:
                 video_path
             ]
             
-            probe_result = subprocess.run(probe_cmd, capture_output=True, text=True)
+            probe_result = subprocess.run(probe_cmd, capture_output=True, text=True, **no_window_kwargs())
             
             if probe_result.returncode == 0:
                 probe_data = json.loads(probe_result.stdout)

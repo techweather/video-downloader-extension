@@ -11,6 +11,8 @@ from pathlib import Path
 from datetime import datetime
 import logging
 
+from .oslayer import exiftool_command, log_dir, no_window_kwargs, system_exiftool_fallbacks
+
 # Set up logging — always write to a file so we can see output from the frozen app
 logger = logging.getLogger(__name__)
 
@@ -18,9 +20,7 @@ def _setup_file_logger():
     """Configure a file handler so metadata logs are visible in the frozen app."""
     if logger.handlers:
         return  # Already configured
-    log_dir = Path.home() / 'Library' / 'Logs' / 'dlwithit'
-    log_dir.mkdir(parents=True, exist_ok=True)
-    log_path = log_dir / 'metadata.log'
+    log_path = log_dir() / 'metadata.log'
     handler = logging.FileHandler(log_path, mode='a', encoding='utf-8')
     handler.setFormatter(logging.Formatter('%(asctime)s %(levelname)s %(message)s'))
     logger.addHandler(handler)
@@ -52,18 +52,15 @@ def _exiftool_cmd():
         bundle = os.path.join(getattr(sys, '_MEIPASS', ''), 'exiftool_bundle')
         if not os.path.exists(bundle):
             bundle = os.path.join(contents_dir, 'Resources', 'exiftool_bundle')
-        script = os.path.join(bundle, 'exiftool')
-        lib    = os.path.join(bundle, 'lib')
         logger.debug(f"[frozen] sys.executable={sys.executable}")
         logger.debug(f"[frozen] contents_dir={contents_dir}")
-        logger.debug(f"[frozen] exiftool script={script} exists={os.path.exists(script)}")
-        logger.debug(f"[frozen] lib dir={lib} exists={os.path.exists(lib)}")
-        if os.path.exists(script):
-            cmd = ['/usr/bin/perl', f'-I{lib}', script]
+        logger.debug(f"[frozen] exiftool bundle={bundle} exists={os.path.exists(bundle)}")
+        cmd = exiftool_command(bundle)
+        if cmd:
             logger.debug(f"[frozen] returning cmd={cmd}")
             return cmd
         # Fall back to a Homebrew install if someone runs the frozen app in dev
-        for path in ['/opt/homebrew/bin/exiftool', '/usr/local/bin/exiftool']:
+        for path in system_exiftool_fallbacks():
             if os.path.exists(path):
                 logger.debug(f"[frozen] falling back to system exiftool at {path}")
                 return [path]
@@ -82,7 +79,7 @@ def is_exiftool_available():
         return False
     try:
         result = subprocess.run(cmd + ['-ver'],
-                                capture_output=True, text=True, timeout=5)
+                                capture_output=True, text=True, timeout=5, **no_window_kwargs())
         available = result.returncode == 0
         logger.debug(f"is_exiftool_available: cmd={cmd} returncode={result.returncode} "
                      f"stdout={result.stdout.strip()!r} stderr={result.stderr.strip()!r} -> {available}")
@@ -155,7 +152,7 @@ def embed_image_metadata(filepath, source_url, page_title=None, download_date=No
         
         # Execute exiftool command
         logger.debug(f"embed_image_metadata: running cmd={cmd}")
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30, **no_window_kwargs())
         logger.debug(f"embed_image_metadata: returncode={result.returncode} "
                      f"stdout={result.stdout.strip()!r} stderr={result.stderr.strip()!r}")
 
@@ -261,7 +258,7 @@ def embed_video_metadata(filepath, source_url, title=None, description=None, upl
         
         # Execute exiftool command
         logger.debug(f"embed_video_metadata: running cmd={cmd}")
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=60, **no_window_kwargs())
         logger.debug(f"embed_video_metadata: returncode={result.returncode} "
                      f"stdout={result.stdout.strip()!r} stderr={result.stderr.strip()!r}")
 
@@ -303,7 +300,7 @@ def get_embedded_metadata(filepath):
             filepath
         ]
         
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30, **no_window_kwargs())
         
         if result.returncode == 0:
             import json
@@ -328,7 +325,7 @@ def check_exiftool_installation():
     if is_exiftool_available():
         try:
             result = subprocess.run(_exiftool_cmd() + ['-ver'],
-                                    capture_output=True, text=True, timeout=5)
+                                    capture_output=True, text=True, timeout=5, **no_window_kwargs())
             version = result.stdout.strip()
             return True, f"exiftool version {version} is installed and ready"
         except Exception:

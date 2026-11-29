@@ -36,6 +36,7 @@ from queue import Queue
 from urllib.parse import urlparse
 
 from config.settings import Settings
+from . import oslayer
 from .downloader import DownloadWorker
 from .encoder import EncodingWorker, file_needs_encoding
 from .error_reporter import summarize_error
@@ -69,7 +70,7 @@ PROJECT_NAME_MAX = 80
 
 
 def default_save_path():
-    return str(Path.home() / 'Downloads' / 'dlwithit')
+    return oslayer.default_save_path()
 
 
 class EngineError(ValueError):

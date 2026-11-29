@@ -2,7 +2,7 @@
 """
 dlwithit engine, headless: the download engine plus the local API, no window.
 
-The native Mac app starts this in the background and drives it over
+The native Mac and Windows apps start this in the background and drives it over
 http://127.0.0.1:5555/app/ (see api/flask_server.py). The browser extension
 keeps talking to the same port exactly as it did to the Qt app.
 
@@ -33,6 +33,7 @@ if getattr(sys, 'frozen', False):
 from api.flask_server import FlaskServer  # noqa: E402
 from core.engine import Engine  # noqa: E402
 from core.library import app_support_dir  # noqa: E402
+from core.oslayer import pid_alive, restrict_to_user  # noqa: E402
 
 ENGINE_INFO = app_support_dir() / 'engine.json'
 
@@ -46,7 +47,7 @@ def port_is_free(port):
 def write_engine_info(port, token):
     """Record how to reach this engine, readable only by the current user."""
     ENGINE_INFO.write_text(json.dumps({'port': port, 'token': token, 'pid': os.getpid()}))
-    os.chmod(ENGINE_INFO, 0o600)
+    restrict_to_user(ENGINE_INFO)
 
 
 def remove_engine_info():
@@ -63,13 +64,11 @@ def watch_parent(parent_pid, on_gone):
     def loop():
         while True:
             time.sleep(2)
-            try:
-                os.kill(parent_pid, 0)
-            except ProcessLookupError:
+            # pid_alive, not os.kill(pid, 0): on Windows that call ends the process.
+            # A pid owned by someone else counts as alive — not our parent's fate to judge.
+            if not pid_alive(parent_pid):
                 on_gone()
                 return
-            except PermissionError:
-                pass  # exists, owned by someone else — not our parent's fate to judge
     threading.Thread(target=loop, daemon=True).start()
 
 

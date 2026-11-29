@@ -5,8 +5,10 @@ Configuration management for Media Downloader App
 import json
 from pathlib import Path
 
-# Settings file path
-SETTINGS_FILE = Path.home() / '.dlwithit_settings.json'
+from core.oslayer import default_save_path, settings_file
+
+# Settings file path: ~/.dlwithit_settings.json on macOS, %LOCALAPPDATA%\\dlwithit\\settings.json on Windows
+SETTINGS_FILE = settings_file()
 
 class Settings:
     """Manage application settings"""
@@ -21,7 +23,7 @@ class Settings:
                 pass
         return {
             'use_custom_location': False,
-            'custom_location': str(Path.home() / 'Downloads' / 'dlwithit'),
+            'custom_location': default_save_path(),
             'encode_vp9': True,
             'keep_original': False,
             'organize_by_platform': True,
@@ -41,6 +43,7 @@ class Settings:
     @staticmethod
     def save(settings):
         try:
+            SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
             with open(SETTINGS_FILE, 'w') as f:
                 json.dump(settings, f, indent=2)
         except Exception as e:

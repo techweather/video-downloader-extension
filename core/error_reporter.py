@@ -23,7 +23,8 @@ def strip_ansi(text: str) -> str:
 def redact_paths(text: str) -> str:
     """Replace OS usernames in file paths with [user]."""
     text = re.sub(r'/Users/[^/\s]+/', '/Users/[user]/', text)
-    text = re.sub(r'C:\\Users\\[^\\s]+\\', r'C:\\Users\\[user]\\', text, flags=re.IGNORECASE)
+    # Any drive letter; the class stops at the next backslash or whitespace.
+    text = re.sub(r'([A-Za-z]):\\Users\\[^\\\s]+\\', r'\1:\\Users\\[user]\\', text, flags=re.IGNORECASE)
     return text
 
 
