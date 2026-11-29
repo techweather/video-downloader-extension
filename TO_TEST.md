@@ -40,6 +40,14 @@ Chrome: `chrome://extensions` › reload **dlwithit Connector**. Firefox: `about
 
 - [ ] **Open at login:** turn it on in Settings, then log out and back in. The app starts in the menu bar with no window.
 
+## 5. Windows (when there's a Windows machine)
+
+Everything Windows was written on the Mac on 2026-11-29 and has **never been built**. Branch `claude/windows-prep`.
+
+- [ ] Read the "Open questions for Sean" at the end of NATIVE_UI_PLAN.md and answer the first one (VM first, or push and run the CI first).
+- [ ] Set up the Windows 11 ARM VM: [windows/BUILD.md](windows/BUILD.md) §1 (about an hour, mostly downloads).
+- [ ] Then hand it to Claude over ssh for the first build; your part is the first-run checklist in BUILD.md §3 (real clicks, browser prompts, the installer, sign out and in).
+
 ## Checked by Claude (2026-11-03, in the Release build)
 
 New Project sheet (typing + Return), Save in a chosen folder, extension-style image and YouTube downloads landing in the project, YouTube at full quality with the bundled JS runtime (no warning), gallery click and drag-box selection, Select All, selection kept across List/Gallery, Sort By Size/Date, project kept after quit and reopen, rename moves the folder, Close Project, Open Recent Project.

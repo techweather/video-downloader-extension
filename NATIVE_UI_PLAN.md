@@ -50,7 +50,7 @@ dlwithit splits into a **headless Python engine** and **native shells**:
 
 - **Mac:** full Xcode from the App Store. This machine has only Command Line Tools today.
 - **Windows:** no Windows dev machine. Plan: a Windows 11 ARM virtual machine on this Mac (Parallels for the least friction; VMware Fusion is free for personal use). Visual Studio + Windows App SDK run inside it. Turn on the Windows OpenSSH server so Claude can build and run tests over `ssh` from the Mac. Sam's Windows 11 PC is for real-hardware checks only, not development.
-- Not needed until the Windows phase.
+- Step-by-step VM setup, build commands and the first-run checklist: [windows/BUILD.md](windows/BUILD.md).
 
 ## Phases
 
@@ -59,7 +59,7 @@ dlwithit splits into a **headless Python engine** and **native shells**:
 3. ~~**Separate the engine**~~ Done 2026-10-14 (`headless-engine` branch). `core/events.py` replaces QThread/pyqtSignal; `core/engine.py` owns jobs, picks and settings; `core/library.py` keeps download history; `api/flask_server.py` serves `/app/…` plus a live event stream (contract: [ENGINE_API.md](ENGINE_API.md)); `engine_main.py` runs it headless. The Qt app still works unchanged on the same workers.
 4. **Build the Mac app** — feature parity reached 2026-10-14, pending Sean's hands-on test. Queue, Gallery/library, thumbnails (Quick Look of the real file), progress, Convert to MP4, paste link, video picker, error details + report, menu bar panel, settings, update check, open at login, Dock toggle, notifications, `dlwithit://` URL scheme. Added 2026-11-03: **Projects** (one folder and sidebar view per job; the rules live in the engine, see ENGINE_API.md, so the Windows app gets them for free; the Mac views are in `ProjectViews.swift`).
 5. **Package the Mac app.** Started: `engine.spec` builds the engine (PyInstaller, no Qt) and Release builds embed it in `dlwithit.app/Contents/Resources/engine/`. Done 2026-10-17: `scripts/build_pkg.sh` builds the `.pkg` around the Swift app instead of the Qt app; bundle id is `com.dlwithit.app` (was `com.dlwithit.prototype`), version 1.0.0. Not yet installed on any Mac. Still to do: signing every nested binary + notarization (needs Apple enrollment; hooks are in `build_pkg.sh`), retire the Qt UI, then record the demo and screenshots.
-6. **Build the Windows app** in WinUI 3 against the same engine, plus a Windows installer.
+6. **Build the Windows app** in WinUI 3 against the same engine, plus a Windows installer. **Started 2026-11-29 on the Mac, without a Windows machine** (branch `claude/windows-prep`, unmerged, unpushed). Done and tested: the engine runs on Windows paths (`core/oslayer.py`: `%LOCALAPPDATA%\dlwithit`, `.exe` tools, no console windows, a parent-process check that doesn't kill the parent), with 43 new tests that fake Windows. Written but **never compiled or run**: `engine_windows.spec`, the WinUI 3 app and its `net8.0` Core library + xUnit tests in `windows/`, the Inno Setup installer, and a manual-trigger CI workflow. Start at [windows/BUILD.md](windows/BUILD.md): VM setup, build steps, first-run checklist. Next: set up the Windows 11 ARM VM (or push and run the CI), fix the first compile, then the checklist.
 
 ## Running it (development)
 
@@ -84,5 +84,55 @@ dlwithit splits into a **headless Python engine** and **native shells**:
 ## Open questions
 
 - Event stream transport: Server-Sent Events on the existing Flask server is the lean default. Revisit only if it falls short.
-- Windows installer format (MSIX vs. a classic installer) — decide in phase 6.
-- Windows browser-extension wiring (native messaging host registration differs from macOS) — decide in phase 6.
+- ~~Windows installer format~~ — decided 2026-11-29: Inno Setup, see below.
+- ~~Windows browser-extension wiring~~ — decided 2026-11-29: the extensions only use `localhost:5555` and `dlwithit://wake`; no native messaging. See [windows/EXTENSION_WIRING.md](windows/EXTENSION_WIRING.md).
+
+## Windows installer (decided 2026-11-29)
+
+**A classic per-user installer built with Inno Setup** (`windows/installer/dlwithit.iss`), around an **unpackaged** WinUI 3 app that carries its own .NET 8 and Windows App SDK (self-contained). Not MSIX, because:
+
+- **MSIX won't install unsigned.** Windows refuses an MSIX unless its certificate is trusted, so every tester would first import a certificate by hand. An unsigned Inno installer only gets a SmartScreen warning ("More info › Run anyway"), the Windows version of right-click › Open on an unsigned `.pkg`. That matters while there's no code-signing certificate (Apple enrollment is on hold for the same reason).
+- **MSIX puts the app in a container.** File writes to AppData and registry writes get redirected per package. The engine is a separate Python process that writes `%LOCALAPPDATA%\dlwithit\engine.json`, the library and settings, and the app writes the `Run` key and the `dlwithit://` key. All of that just works unpackaged and would need checking, and likely workarounds, packaged.
+- **No admin prompt either way**: Inno installs per user to `%LOCALAPPDATA%\Programs\dlwithit` and writes only `HKCU`.
+- **Simple and free**: one script, builds in CI (`iscc`), proper uninstaller, upgrades in place.
+
+**WiX** (MSI) was the other classic option: more ceremony than this app needs, and per-user MSIs are awkward. **MSIX stays possible later** for the Microsoft Store; the app code doesn't assume either way except `StartupRegistration` (Run key) and `ProtocolRegistration`, which an MSIX build would swap for `StartupTask` and a manifest protocol.
+
+## Decisions made while Sean was away (2026-11-29, Windows prep)
+
+Sean was travelling; these are the calls a normal Windows app would make. Each is easy to reverse.
+
+1. **Branch**: new worktree `claude/windows-prep`, cut from local `main` at `4ad6da0`. Not merged, not pushed.
+2. **Data folder**: `%LOCALAPPDATA%\dlwithit` (Local, not Roaming: the library holds paths on this PC's disks). The engine previously guessed `%APPDATA%` for Windows; never shipped, so nothing to migrate.
+3. **Settings file on Windows**: `%LOCALAPPDATA%\dlwithit\settings.json`, not a `.dlwithit_settings.json` dotfile in the home folder (there's no Qt app to share it with). macOS keeps the dotfile.
+4. **Logs on Windows**: `%LOCALAPPDATA%\dlwithit\logs\` (macOS keeps `~/Library/Logs/dlwithit`); `engine.log` sits beside the library as on the Mac.
+5. **Default save folder**: the Windows *Downloads* known folder (follows it if the user moved it to another drive) `\dlwithit`.
+6. **Engine process**: a console `dlwithit-engine.exe` started with `CreateNoWindow`, so no window ever shows and its output reliably goes to `engine.log`. Every ffmpeg/ffprobe/exiftool it starts gets `CREATE_NO_WINDOW` so no black windows flash.
+7. **x64 only** for the first release; Windows on ARM runs it emulated (that's also how the ARM VM will run it).
+8. **ffmpeg: the GPL build** (BtbN). The LGPL build lacks libx264, which Convert to MP4 needs. Same situation as the Homebrew ffmpeg in the Mac `.pkg`; it needs a licence note (open question 6).
+9. **No native-messaging host** on Windows: nothing in either extension uses native messaging.
+10. **Installer**: Inno Setup, per user (section above). Its last page offers "Open dlwithit when I sign in", ticked.
+11. **Closing the window** keeps dlwithit running in the notification area while that icon is on (the Mac menu bar equivalent); with the icon off, closing quits, as Windows users expect.
+12. **"Show in Dock"** has no Windows equivalent, so Settings has "Show in the notification area" instead.
+13. **Menu bar panel** → a small borderless panel above the clock (acrylic on Windows 11), opened by a left click on the notification-area icon; right click gives Open / Quit. Its icon is a white or black version of the menu bar glyph, following the taskbar theme.
+14. **Mac menu bar commands** → toolbar buttons plus a "More" (…) menu, with Ctrl in place of ⌘ (Ctrl+V, Ctrl+L, Ctrl+Shift+N, Ctrl+K, Ctrl+1/2, Ctrl+,).
+15. **Quick Look** doesn't exist on Windows: Space and Enter open the file. Thumbnails use the shell's own thumbnail of the real file.
+16. **Moved-file tracking** (`bookmarks.plist`, macOS bookmarks) has no simple Windows equivalent; skipped. "Missing", Locate… and Remove Missing still work.
+17. **`dlwithit://wake`**: on a cold start it opens the app and its window (like the Mac); to an app that's already running it does nothing. A second launch from Start brings the existing window forward (single instance).
+18. **App-only preferences** (view, sort, notification-area icon, notifications) in `%LOCALAPPDATA%\dlwithit\app-prefs.json`; an unpackaged app has no `ApplicationData` settings store.
+19. **Core library with no NuGet packages** (its own small `ObservableObject`/`RelayCommand`), so it builds and tests anywhere with just the .NET SDK.
+20. **CI** is manual-trigger only, and its Python test step doesn't fail the run until the suite has passed once on Windows.
+21. **Fixed in passing**: the error report's Windows-username redaction never worked (its regex excluded the letter "s"), so a Windows user's report would have carried their username. Now redacted on any drive letter, with tests.
+
+## Open questions for Sean
+
+1. **Next step**: set up the Windows 11 ARM VM (BUILD.md §1), or push `claude/windows-prep` and run the **windows-build** workflow on GitHub first to find compile errors without a VM?
+2. **Code signing on Windows**: without an Authenticode certificate every download gets a SmartScreen warning. Options: live with it for now (like the unsigned Mac `.pkg`), buy an OV certificate (~$200–400/year, still builds reputation slowly), or Azure Trusted Signing (~$10/month, needs an identity check).
+3. **Chrome shortcuts on Windows**: `extension_chrome/manifest.json` only sets `mac` keys, so Windows users get no default shortcut. Add `"default": "Ctrl+Shift+1"` / `"Ctrl+Shift+2"`? (Extension change, so not done here.)
+4. **Firefox `nativeMessaging` permission** is declared but unused. Drop it at the next extension release? (AMO reviewers may ask about it.)
+5. **The extension's 4-second wait** after `dlwithit://wake` may be short for a Windows cold start (.NET + engine, plus a Defender scan on first run). If testing shows it, poll `/health` for up to ~10 s instead (both extensions).
+6. **ffmpeg licence note**: the bundled ffmpeg is GPL (Mac and Windows). Add a "Third-party software" line to the README/About with a link to ffmpeg's source?
+7. **Windows icon**: the Mac's rounded-square icon is reused for Windows (`scripts/make_windows_ico.py`). Fine, or do you want a Windows-style mark (no squircle plate)?
+8. **Native ARM64 build** later (needs ARM64 ffmpeg/deno and `curl_cffi` wheels), or x64 under emulation is enough?
+9. **Release assets**: the update check sends Windows users to the same GitHub release page; each release then needs the Windows `.exe` next to the Mac `.pkg`.
+10. **Microsoft Store / winget** listing later? Both are free-ish distribution and help with SmartScreen; the Store would mean an MSIX build.
