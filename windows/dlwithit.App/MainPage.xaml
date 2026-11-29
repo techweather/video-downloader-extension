@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The main window's content. Direction A from NATIVE_UI_PLAN.md: sidebar (project
+  switcher, Recent / Library, Status, Sources) + a toolbar + the list, with a
+  List | Gallery switch. Settings are a gear flyout (S2) backed by a Settings
+  window (S1, Ctrl+,). Paste-a-link is the toolbar + and Ctrl+V, not a field.
+-->
+<Page
+    x:Class="Dlwithit.App.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Dlwithit.App"
+    xmlns:svc="using:Dlwithit.App.Services"
+    xmlns:vm="using:Dlwithit.Core.ViewModels"
+    Background="Transparent"
+    PreviewKeyDown="OnPagePreviewKeyDown">
+
+    <Page.Resources>
+        <CollectionViewSource x:Name="GroupedItems" IsSourceGrouped="True" />
+
+        <!-- One row in the list. Port of DownloadRow in DownloadViews.swift. -->
+        <DataTemplate x:Key="RowTemplate" x:DataType="vm:ItemViewModel">
+            <Grid ColumnSpacing="12" Padding="0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="80" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Grid Width="80" Height="45" CornerRadius="4" Opacity="{x:Bind Opacity, Mode=OneWay}"
+                      Background="{ThemeResource ControlFillColorSecondaryBrush}">
+                    <FontIcon Glyph="&#xE714;" FontSize="14" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                    <Image svc:Thumbnails.Source="{x:Bind ThumbnailKey, Mode=OneWay}" Stretch="UniformToFill" />
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="3" Padding="4,0"
+                            CornerRadius="3" Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}"
+                            Visibility="{x:Bind local:Show.IfText(Tag), Mode=OneWay}">
+                        <TextBlock Text="{x:Bind Tag, Mode=OneWay}" FontSize="10" />
+                    </Border>
+                </Grid>
+
+                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind Title, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}"
+                               TextTrimming="CharacterEllipsis" MaxLines="1" />
+                    <ProgressBar Visibility="{x:Bind ShowProgress, Mode=OneWay}" Value="{x:Bind Progress, Mode=OneWay}"
+                                 IsIndeterminate="{x:Bind IsIndeterminate, Mode=OneWay}" Maximum="100" />
+                    <TextBlock Text="{x:Bind Detail, Mode=OneWay}" Style="{StaticResource DetailText}"
+                               Foreground="{x:Bind local:Show.DetailBrush(IsDetailError), Mode=OneWay}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button Content="Convert to MP4" Click="OnConvertClick"
+                            Visibility="{x:Bind ShowConvert, Mode=OneWay}" />
+                    <Button Click="OnErrorDetailsClick" Visibility="{x:Bind ShowErrorDetails, Mode=OneWay}"
+                            ToolTipService.ToolTip="Error Details" AutomationProperties.Name="Error Details">
+                        <FontIcon Glyph="&#xE946;" FontSize="14" />
+                    </Button>
+                    <Button Content="Retry" Click="OnRetryClick" Visibility="{x:Bind ShowRetry, Mode=OneWay}" />
+                    <Button Click="OnCancelClick" Visibility="{x:Bind ShowCancel, Mode=OneWay}"
+                            ToolTipService.ToolTip="Cancel" AutomationProperties.Name="Cancel">
+                        <FontIcon Glyph="&#xE711;" FontSize="14" />
+                    </Button>
+                    <Button Click="OnRevealClick" Visibility="{x:Bind ShowReveal, Mode=OneWay}"
+                            ToolTipService.ToolTip="Show in Explorer" AutomationProperties.Name="Show in Explorer">
+                        <FontIcon Glyph="&#xEC50;" FontSize="14" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <!-- One card in the gallery. Port of GalleryCard. -->
+        <DataTemplate x:Key="CardTemplate" x:DataType="vm:ItemViewModel">
+            <StackPanel Width="180" Spacing="6" Padding="6">
+                <Grid Height="112" CornerRadius="6" Opacity="{x:Bind Opacity, Mode=OneWay}"
+                      Background="{ThemeResource ControlFillColorSecondaryBrush}">
+                    <FontIcon Glyph="&#xE714;" FontSize="20" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                    <Image svc:Thumbnails.Source="{x:Bind ThumbnailKey, Mode=OneWay}" Loaded="OnCardImageLoaded" />
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4" Padding="5,1"
+                            CornerRadius="3" Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}"
+                            Visibility="{x:Bind local:Show.IfText(Tag), Mode=OneWay}">
+                        <TextBlock Text="{x:Bind Tag, Mode=OneWay}" FontSize="10" />
+                    </Border>
+                    <ProgressBar VerticalAlignment="Bottom" Margin="6"
+                                 Visibility="{x:Bind ShowProgress, Mode=OneWay}" Value="{x:Bind Progress, Mode=OneWay}"
+                                 IsIndeterminate="{x:Bind IsIndeterminate, Mode=OneWay}" Maximum="100" />
+                </Grid>
+                <TextBlock Text="{x:Bind Title, Mode=OneWay}" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                <TextBlock Text="{x:Bind Detail, Mode=OneWay}" Style="{StaticResource DetailText}"
+                           Foreground="{x:Bind local:Show.DetailBrush(IsDetailError), Mode=OneWay}" />
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Section header: "In Progress", "Finished · Clear", "12 items · Remove 2 Missing…". -->
+        <DataTemplate x:Key="GroupHeaderTemplate" x:DataType="vm:ItemGroup">
+            <Grid>
+                <TextBlock Text="{x:Bind Header, Mode=OneWay}" Style="{StaticResource SectionHeader}"
+                           VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <HyperlinkButton Content="Clear" Click="OnClearClick" Padding="6,2"
+                                     Visibility="{x:Bind ShowClear, Mode=OneWay}"
+                                     ToolTipService.ToolTip="Clear finished downloads from Recent (Ctrl+K). They stay in Library." />
+                    <HyperlinkButton Content="{x:Bind RemoveMissingLabel, Mode=OneWay}" Click="OnRemoveMissingClick"
+                                     Padding="6,2" Visibility="{x:Bind ShowRemoveMissing, Mode=OneWay}"
+                                     ToolTipService.ToolTip="These files were moved off this disk or deleted." />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </Page.Resources>
+
+    <Page.KeyboardAccelerators>
+        <KeyboardAccelerator Modifiers="Control" Key="V" Invoked="OnPasteInvoked" />
+        <KeyboardAccelerator Modifiers="Control" Key="L" Invoked="OnAddLinkInvoked" />
+        <KeyboardAccelerator Modifiers="Control,Shift" Key="N" Invoked="OnNewProjectInvoked" />
+        <KeyboardAccelerator Modifiers="Control" Key="K" Invoked="OnClearInvoked" />
+        <KeyboardAccelerator Modifiers="Control" Key="Number1" Invoked="OnListViewInvoked" />
+        <KeyboardAccelerator Modifiers="Control" Key="Number2" Invoked="OnGalleryViewInvoked" />
+        <!-- Ctrl+, has no VirtualKey name; it's handled in OnPagePreviewKeyDown. -->
+    </Page.KeyboardAccelerators>
+
+    <NavigationView x:Name="Nav" PaneDisplayMode="Left" IsBackButtonVisible="Collapsed"
+                    IsSettingsVisible="False" IsPaneToggleButtonVisible="False" OpenPaneLength="220"
+                    SelectionChanged="OnNavSelectionChanged">
+
+        <!-- The project switcher at the top of the sidebar (ProjectSwitcher in ProjectViews.swift). -->
+        <NavigationView.PaneHeader>
+            <DropDownButton x:Name="ProjectButton" Margin="8,4,8,8" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left" ToolTipService.ToolTip="Projects">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE8B7;" FontSize="14" />
+                    <TextBlock x:Name="ProjectButtonText" Text="No Project" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <DropDownButton.Flyout>
+                    <MenuFlyout x:Name="ProjectMenu" Placement="BottomEdgeAlignedLeft" Opening="OnProjectMenuOpening" />
+                </DropDownButton.Flyout>
+            </DropDownButton>
+        </NavigationView.PaneHeader>
+
+        <Grid Padding="16,8,16,0" RowSpacing="8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Title + subtitle on the left, the toolbar on the right. -->
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="HeaderTitle" Text="Recent" Style="{StaticResource SubtitleTextBlockStyle}"
+                               TextTrimming="CharacterEllipsis" MaxLines="1" />
+                    <TextBlock x:Name="HeaderSubtitle" Text="Starting…" Style="{StaticResource DetailText}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <!-- List | Gallery -->
+                    <StackPanel Orientation="Horizontal" CornerRadius="4" BorderThickness="1"
+                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}">
+                        <ToggleButton x:Name="ListToggle" Click="OnListToggleClick" BorderThickness="0" CornerRadius="0"
+                                      ToolTipService.ToolTip="List (Ctrl+1)" AutomationProperties.Name="List">
+                            <FontIcon Glyph="&#xE8FD;" FontSize="14" />
+                        </ToggleButton>
+                        <ToggleButton x:Name="GalleryToggle" Click="OnGalleryToggleClick" BorderThickness="0" CornerRadius="0"
+                                      ToolTipService.ToolTip="Gallery (Ctrl+2)" AutomationProperties.Name="Gallery">
+                            <FontIcon Glyph="&#xF0E2;" FontSize="14" />
+                        </ToggleButton>
+                    </StackPanel>
+
+                    <DropDownButton ToolTipService.ToolTip="Sort" AutomationProperties.Name="Sort">
+                        <FontIcon Glyph="&#xE8CB;" FontSize="14" />
+                        <DropDownButton.Flyout>
+                            <MenuFlyout x:Name="SortMenu" Opening="OnSortMenuOpening" />
+                        </DropDownButton.Flyout>
+                    </DropDownButton>
+
+                    <Button x:Name="AddLinkButton" ToolTipService.ToolTip="Download a link (Ctrl+L), or just paste one with Ctrl+V"
+                            AutomationProperties.Name="Download Link">
+                        <FontIcon Glyph="&#xE710;" FontSize="14" />
+                        <Button.Flyout>
+                            <Flyout x:Name="AddLinkFlyout" Opened="OnAddLinkOpened">
+                                <StackPanel Width="340" Spacing="10">
+                                    <TextBlock Text="Download a link" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBox x:Name="LinkBox" PlaceholderText="https://…" KeyDown="OnLinkBoxKeyDown" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                        <Button Content="Cancel" Click="OnAddLinkCancel" />
+                                        <Button Content="Download" Click="OnAddLinkSubmit" Style="{StaticResource AccentButtonStyle}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+
+                    <!-- Where downloads go: the save folder, or the current project. -->
+                    <DropDownButton x:Name="SaveToButton" Width="170" HorizontalContentAlignment="Left">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon x:Name="SaveToIcon" Glyph="&#xE8B7;" FontSize="14" />
+                            <TextBlock x:Name="SaveToText" Text="Downloads" TextTrimming="CharacterEllipsis" MaxWidth="110" />
+                        </StackPanel>
+                        <DropDownButton.Flyout>
+                            <MenuFlyout x:Name="SaveToMenu" Opening="OnSaveToMenuOpening" />
+                        </DropDownButton.Flyout>
+                    </DropDownButton>
+
+                    <!-- Quick settings (S2). Port of QuickSettings. -->
+                    <Button ToolTipService.ToolTip="Settings" AutomationProperties.Name="Settings">
+                        <FontIcon Glyph="&#xE713;" FontSize="14" />
+                        <Button.Flyout>
+                            <Flyout x:Name="QuickSettingsFlyout" Opening="OnQuickSettingsOpening">
+                                <StackPanel Width="320" Spacing="4">
+                                    <ToggleSwitch x:Name="QsConvert" Header="Convert WebM to MP4 automatically" Toggled="OnQsToggled" />
+                                    <ToggleSwitch x:Name="QsKeepOriginal" Header="Keep the original file" Toggled="OnQsToggled" />
+                                    <ToggleSwitch x:Name="QsOrganize" Header="Organize by site" Toggled="OnQsToggled" />
+                                    <ComboBox x:Name="QsMetadata" Header="Metadata" HorizontalAlignment="Stretch"
+                                              SelectionChanged="OnQsMetadataChanged">
+                                        <x:String>None</x:String>
+                                        <x:String>Embedded in file</x:String>
+                                        <x:String>Sidecar files</x:String>
+                                    </ComboBox>
+                                    <HyperlinkButton Content="All Settings…  (Ctrl+,)" Click="OnAllSettingsClick" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+
+                    <!-- What the Mac app keeps in its menu bar: File, Edit, View menus. -->
+                    <Button ToolTipService.ToolTip="More" AutomationProperties.Name="More">
+                        <FontIcon Glyph="&#xE712;" FontSize="14" />
+                        <Button.Flyout>
+                            <MenuFlyout x:Name="MoreMenu" Opening="OnMoreMenuOpening" />
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Content -->
+            <Grid Grid.Row="1">
+                <!-- Starting / not connected (the Mac app's ContentUnavailableView states). -->
+                <StackPanel x:Name="StatusPanel" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Spacing="12" MaxWidth="420" Visibility="Collapsed">
+                    <ProgressRing x:Name="StatusRing" IsActive="True" />
+                    <FontIcon x:Name="StatusIcon" Glyph="&#xE7BA;" FontSize="32" Visibility="Collapsed" />
+                    <TextBlock x:Name="StatusTitle" Style="{StaticResource SubtitleTextBlockStyle}"
+                               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                    <TextBlock x:Name="StatusBody" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <Button x:Name="TryAgainButton" Content="Try Again" HorizontalAlignment="Center" Click="OnTryAgainClick" />
+                </StackPanel>
+
+                <StackPanel x:Name="EmptyPanel" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Spacing="8" MaxWidth="420" Visibility="Collapsed">
+                    <TextBlock x:Name="EmptyTitle" Style="{StaticResource SubtitleTextBlockStyle}"
+                               HorizontalAlignment="Center" TextAlignment="Center" />
+                    <TextBlock x:Name="EmptyBody" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+
+                <ListView x:Name="ItemList" SelectionMode="Extended" IsItemClickEnabled="False"
+                          ItemsSource="{x:Bind GroupedItems.View}" ItemTemplate="{StaticResource RowTemplate}"
+                          SelectionChanged="OnSelectionChanged" DoubleTapped="OnItemDoubleTapped"
+                          ContextRequested="OnItemsContextRequested" KeyDown="OnItemsKeyDown">
+                    <ListView.GroupStyle>
+                        <GroupStyle HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
+                    </ListView.GroupStyle>
+                </ListView>
+
+                <GridView x:Name="ItemGallery" SelectionMode="Extended" Visibility="Collapsed"
+                          ItemsSource="{x:Bind GroupedItems.View}" ItemTemplate="{StaticResource CardTemplate}"
+                          SelectionChanged="OnSelectionChanged" DoubleTapped="OnItemDoubleTapped"
+                          ContextRequested="OnItemsContextRequested" KeyDown="OnItemsKeyDown">
+                    <GridView.GroupStyle>
+                        <GroupStyle HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
+                    </GridView.GroupStyle>
+                </GridView>
+            </Grid>
+        </Grid>
+    </NavigationView>
+</Page>

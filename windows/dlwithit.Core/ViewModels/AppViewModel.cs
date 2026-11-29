@@ -277,7 +277,17 @@ public sealed class AppViewModel : ObservableObject
         _ => LibraryItems().Where(i => i.Source == c.Source).ToList(),
     };
 
-    public int ActiveCount => Jobs.Count(j => j.State.IsActive() && j.State != JobState.Queued);
+    /// <summary>The notification-area panel: everything in progress, then the last four finished.</summary>
+    public (List<DisplayItem> Active, List<DisplayItem> Finished) PanelItems()
+    {
+        var items = RecentItems();
+        return (items.Where(i => i.IsActive).ToList(), items.Where(i => !i.IsActive).Take(4).ToList());
+    }
+
+    /// <summary>The panel's one line under the lists: where the next download goes.</summary>
+    public string SavingToLine => CurrentProject is { } p ? $"Saving to the “{p.Name}” project" : $"Saving to {SaveFolderName}";
+
+    public int ActiveCount =>Jobs.Count(j => j.State.IsActive() && j.State != JobState.Queued);
     public int QueuedCount => Jobs.Count(j => j.State == JobState.Queued);
     public bool HasFinishedInList => Jobs.Any(j => !j.State.IsActive());
 

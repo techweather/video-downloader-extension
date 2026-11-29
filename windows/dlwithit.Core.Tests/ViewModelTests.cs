@@ -274,6 +274,19 @@ public class AppViewModelTests
     }
 
     [Fact]
+    public void Panel_shows_active_then_four_finished()
+    {
+        var m = Make.Model();
+        var jobs = new[] { Make.Job("run") }
+            .Concat(Enumerable.Range(1, 6).Select(n => Make.Job($"d{n}", state: "done"))).ToArray();
+        m.Apply(new EngineEvent.Snapshot(Make.Snapshot(jobs)));
+        var (active, finished) = m.PanelItems();
+        Assert.Equal(new[] { "run" }, active.Select(i => i.Id));
+        Assert.Equal(4, finished.Count);
+        Assert.Equal("Saving to the “Nike Spring” project", m.SavingToLine);
+    }
+
+    [Fact]
     public void Clear_finished_keeps_active_jobs()
     {
         var m = Make.Model();
