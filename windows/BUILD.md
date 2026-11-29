@@ -1,6 +1,6 @@
 # Building dlwithit for Windows
 
-> **⚠️ Nothing in `windows/` has been compiled or run.** It was written on 2026-11-29 on a Mac with no .NET SDK, no Windows SDK and no Windows machine. The C# and XAML are careful ports of the Mac app, but expect a round of compile fixes on the first build (likely spots are listed at the end). The Python engine changes *are* tested on the Mac (`tests/test_oslayer.py` fakes Windows); they have not run on real Windows either.
+> **⚠️ It builds, but nothing has been launched.** Written on 2026-11-29 on a Mac with no Windows machine. Since then the `windows-build` CI workflow compiles it on GitHub's Windows runners, green at [run 46298472426](https://github.com/techweather/video-downloader-extension/actions/runs/46298472426). That covers the Python suite on real Windows, the PyInstaller engine plus an HTTP smoke test, the Core library's xUnit tests, the WinUI 3 publish and the Inno Setup installer. Nobody has opened the app's window, clicked anything, run the installer or tried the browser extensions on Windows. Expect runtime fixes on the first launch (likely spots at the end).
 
 ## What's here
 
@@ -133,11 +133,10 @@ Tick these on the first real build. Anything that fails goes back to Claude with
 - [ ] Installing again over it (upgrade) works with the app running.
 - [ ] Uninstall (Settings › Apps) removes the app, the `dlwithit://` key and the Run entry, and keeps `%LOCALAPPDATA%\dlwithit` and the downloads.
 
-## 4. Where the first compile will probably complain
+## 4. Where the first launch will probably go wrong
 
-Spots where the code depends on API details that couldn't be checked without the SDK:
+It compiles, so these are now runtime risks: spots that depend on API behaviour that couldn't be checked without running it:
 
-- **Package versions** in `dlwithit.App.csproj` (Windows App SDK 1.8.260921001, SDK BuildTools, H.NotifyIcon.WinUI 2.2.0): bump to whatever NuGet has.
 - **H.NotifyIcon** (`Services/TrayIcon.cs`): the `Icon` (System.Drawing.Icon), `ContextMenuMode`, `NoLeftClickDelay`, `LeftClickCommand` and `ForceCreate()` members as used in its WinUI samples. If `Icon` doesn't take a `System.Drawing.Icon`, use `IconSource = new BitmapImage(new Uri(path))`.
 - **Event handlers inside DataTemplates** in `PanelWindow.xaml` (a `Window`, not a `Page`). If the XAML compiler won't wire them, move the panel's content into a `Page` like `MainPage`.
 - **`Application.Current.Resources["TextFillColorSecondaryBrush"]`** (`Converters.cs`, `Dialogs.cs`): theme brushes live in theme dictionaries; if the lookup throws, read them with `TryGetValue` from `XamlControlsResources`' ThemeDictionaries or set the colours in XAML instead.

@@ -1,5 +1,5 @@
 # Windows build: engine (PyInstaller), app (WinUI 3), installer (Inno Setup).
-# DRAFT, written on a Mac and never run. Not pushed; Sean decides when.
+# Green since 2026-11-29. Builds only; it never launches the app's window.
 # Runs on pushes to the Windows prep branch and by hand; never on main.
 name: windows-build
 

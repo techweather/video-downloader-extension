@@ -42,7 +42,7 @@ Chrome: `chrome://extensions` › reload **dlwithit Connector**. Firefox: `about
 
 ## 5. Windows (when there's a Windows machine)
 
-Everything Windows was written on the Mac on 2026-11-29 and has **never been built**. Branch `claude/windows-prep`.
+Everything Windows was written on the Mac on 2026-11-29 and builds green in CI (GitHub Actions › windows-build: engine, app, installer) but has **never been launched**. Branch `claude/windows-prep`.
 
 - [ ] Read the "Open questions for Sean" at the end of NATIVE_UI_PLAN.md and answer the first one (VM first, or push and run the CI first).
 - [ ] Set up the Windows 11 ARM VM: [windows/BUILD.md](windows/BUILD.md) §1 (about an hour, mostly downloads).
