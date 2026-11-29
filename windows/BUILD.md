@@ -9,7 +9,7 @@
 | `windows/dlwithit.sln` | Solution: the three projects below |
 | `windows/dlwithit.Core/` | Plain `net8.0` library, no WinUI: engine API client, live event stream, engine launcher, models, view models. Builds and tests on any OS. |
 | `windows/dlwithit.Core.Tests/` | xUnit tests for it (`dotnet test`) |
-| `windows/dlwithit.App/` | The WinUI 3 app (Windows App SDK 1.6, unpackaged, self-contained) |
+| `windows/dlwithit.App/` | The WinUI 3 app (Windows App SDK 1.8, unpackaged, self-contained) |
 | `windows/installer/dlwithit.iss` | Inno Setup installer script |
 | `windows/scripts/register-protocol.ps1` | Registers `dlwithit://` by hand for testing |
 | `windows/VENDOR.md` | ffmpeg / deno / exiftool for the engine: where from, licences |
@@ -137,7 +137,7 @@ Tick these on the first real build. Anything that fails goes back to Claude with
 
 Spots where the code depends on API details that couldn't be checked without the SDK:
 
-- **Package versions** in `dlwithit.App.csproj` (Windows App SDK 1.6.250108002, SDK BuildTools, H.NotifyIcon.WinUI 2.2.0): bump to whatever NuGet has.
+- **Package versions** in `dlwithit.App.csproj` (Windows App SDK 1.8.260921001, SDK BuildTools, H.NotifyIcon.WinUI 2.2.0): bump to whatever NuGet has.
 - **H.NotifyIcon** (`Services/TrayIcon.cs`): the `Icon` (System.Drawing.Icon), `ContextMenuMode`, `NoLeftClickDelay`, `LeftClickCommand` and `ForceCreate()` members as used in its WinUI samples. If `Icon` doesn't take a `System.Drawing.Icon`, use `IconSource = new BitmapImage(new Uri(path))`.
 - **Event handlers inside DataTemplates** in `PanelWindow.xaml` (a `Window`, not a `Page`). If the XAML compiler won't wire them, move the panel's content into a `Page` like `MainPage`.
 - **`Application.Current.Resources["TextFillColorSecondaryBrush"]`** (`Converters.cs`, `Dialogs.cs`): theme brushes live in theme dictionaries; if the lookup throws, read them with `TryGetValue` from `XamlControlsResources`' ThemeDictionaries or set the colours in XAML instead.
