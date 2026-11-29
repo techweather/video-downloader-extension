@@ -1,10 +1,12 @@
 # Windows build: engine (PyInstaller), app (WinUI 3), installer (Inno Setup).
 # DRAFT, written on a Mac and never run. Not pushed; Sean decides when.
-# Manual trigger only until the first green run, so it can't fail every push.
+# Runs on pushes to the Windows prep branch and by hand; never on main.
 name: windows-build
 
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/windows-prep]
 
 env:
   PYTHON_VERSION: "3.12"
