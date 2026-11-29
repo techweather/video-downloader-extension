@@ -189,6 +189,8 @@ class TestStatusLabelRouting:
 
     @pytest.fixture
     def window(self):
+        # The Qt window isn't part of the engine; the Windows build has no PyQt5.
+        pytest.importorskip('PyQt5')
         from PyQt5.QtWidgets import QApplication
         app = QApplication.instance() or QApplication([])
         from ui.main_window import MainWindow

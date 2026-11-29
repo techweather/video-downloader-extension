@@ -7,6 +7,7 @@ and the /app/projects endpoints. Workers are never started; nothing downloads.
 """
 
 import sqlite3
+from pathlib import Path
 
 import pytest
 
@@ -179,7 +180,7 @@ class TestEngineProjects:
         assert new_file.exists() and not (tmp_path / 'saves' / 'Nike').exists()
         assert engine.library.get(job_id)['file_path'] == str(new_file)
         assert engine.get_job(job_id)['file_path'] == str(new_file)
-        assert engine.library.get('other')['file_path'].endswith('Nike Air/a.mp4')
+        assert Path(engine.library.get('other')['file_path']).parts[-2:] == ('Nike Air', 'a.mp4')
         assert engine.get_settings()['save_path'] == renamed['folder']
         assert other is None
 

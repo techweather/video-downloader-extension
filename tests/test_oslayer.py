@@ -156,6 +156,7 @@ class TestWindowsFolders:
         monkeypatch.setattr(oslayer, '_windows_downloads_folder', lambda: moved)
         assert oslayer.default_save_path() == str(moved / 'dlwithit')
 
+    @pytest.mark.skipif(sys.platform == 'win32', reason='the real lookup works there (TestRealWindows)')
     def test_known_folder_lookup_fails_quietly_off_windows(self):
         # ctypes.windll doesn't exist here, which stands in for any API failure.
         assert oslayer._windows_downloads_folder() is None
@@ -184,12 +185,13 @@ class TestWindowsPrograms:
     def test_no_homebrew_fallbacks(self, windows):
         assert oslayer.system_exiftool_fallbacks() == []
 
-    def test_restrict_to_user_leaves_the_file_alone(self, windows, tmp_path):
+    def test_restrict_to_user_leaves_the_file_alone(self, windows, tmp_path, monkeypatch):
         f = tmp_path / 'engine.json'
         f.write_text('{}')
-        os.chmod(f, 0o644)
+        def no_chmod(*a, **k):
+            raise AssertionError('chmod called on Windows')
+        monkeypatch.setattr(oslayer.os, 'chmod', no_chmod)
         oslayer.restrict_to_user(f)
-        assert (f.stat().st_mode & 0o777) == 0o644
 
 
 class FakeKernel32:
