@@ -1,0 +1,8 @@
+# The headless engine only: no Qt window, no macOS bridges.
+# Used by the Windows engine build and CI. The Mac dev setup keeps requirements.txt.
+flask>=2.0.0
+flask-cors>=3.0.0
+yt-dlp[curl-cffi]>=2026.8.19
+requests>=2.25.0
+pyinstaller>=6.0.0
+pytest>=7.0.0

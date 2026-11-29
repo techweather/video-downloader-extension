@@ -34,3 +34,11 @@ dist/
 xcuserdata/
 *.xcworkspace/xcuserdata/
 .STATUS.md.bak
+
+# Windows: downloaded third-party binaries (see windows/VENDOR.md) and .NET build output
+windows/vendor/
+windows/**/bin/
+windows/**/obj/
+windows/**/AppPackages/
+*.user
+.vs/
