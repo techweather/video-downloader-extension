@@ -87,14 +87,38 @@ class TestMacUnchanged:
         oslayer.restrict_to_user(f)
         assert (f.stat().st_mode & 0o777) == 0o600
 
+    # The Mac path uses os.kill(pid, 0); on a real Windows machine that sends Ctrl+C.
+    @pytest.mark.skipif(sys.platform == 'win32', reason='os.kill(pid, 0) is Ctrl+C on Windows')
     def test_pid_alive_for_this_process(self, mac):
         assert oslayer.pid_alive(os.getpid())
 
+    @pytest.mark.skipif(sys.platform == 'win32', reason='os.kill(pid, 0) is Ctrl+C on Windows')
     def test_pid_alive_for_a_finished_process(self, mac):
         import subprocess
         p = subprocess.Popen([sys.executable, '-c', 'pass'])
         p.wait()
         assert not oslayer.pid_alive(p.pid)
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason='needs real Windows (kernel32)')
+class TestRealWindows:
+    """Run only on Windows (CI): the real kernel32 calls, no fakes."""
+
+    def test_pid_alive_for_this_process(self):
+        assert oslayer.pid_alive(os.getpid())
+
+    def test_pid_alive_for_a_finished_process(self):
+        import subprocess
+        p = subprocess.Popen([sys.executable, '-c', 'pass'])
+        p.wait()
+        assert not oslayer.pid_alive(p.pid)
+
+    def test_downloads_folder_is_found(self):
+        d = oslayer._windows_downloads_folder()
+        assert d is not None and Path(d).is_dir()
+
+    def test_app_support_under_localappdata(self):
+        assert oslayer.app_support_dir(create=False) == Path(os.environ['LOCALAPPDATA']) / 'dlwithit'
 
 
 # MARK: - Windows
