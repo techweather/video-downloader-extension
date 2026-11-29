@@ -12,9 +12,9 @@ env:
   PYTHON_VERSION: "3.12"
   DOTNET_VERSION: "8.0.x"
   # Third-party binaries (windows/VENDOR.md). Check these when bumping.
-  FFMPEG_URL: https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n7.1-latest-win64-gpl-7.1.zip
+  # ffmpeg: BtbN rotates its release builds (n8.1, n9.1, ...) and exiftool.org keeps
+  # only the current version, so both are looked up at run time below.
   DENO_URL: https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip
-  EXIFTOOL_VERSION: "13.10"   # TODO: confirm the current version on https://exiftool.org
 
 jobs:
   engine:
@@ -38,16 +38,25 @@ jobs:
 
       - name: Fetch ffmpeg, deno, exiftool into windows\vendor
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $v = "windows\vendor"
           New-Item -ItemType Directory -Force $v | Out-Null
-          Invoke-WebRequest $env:FFMPEG_URL -OutFile ffmpeg.zip
+          $rel = Invoke-RestMethod https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest -Headers @{ Authorization = "Bearer $env:GH_TOKEN" }
+          $asset = $rel.assets | Where-Object { $_.name -match '^ffmpeg-n[\d.]+-latest-win64-gpl-[\d.]+\.zip$' } |
+            Sort-Object { [version]($_.name -replace '^ffmpeg-n([\d.]+)-.*$', '$1') } -Descending | Select-Object -First 1
+          if (-not $asset) { throw "no win64 GPL release build of ffmpeg found" }
+          Write-Host "ffmpeg: $($asset.name)"
+          Invoke-WebRequest $asset.browser_download_url -OutFile ffmpeg.zip
           Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-x
           Copy-Item (Get-ChildItem ffmpeg-x -Recurse -Filter ffmpeg.exe).FullName  "$v\ffmpeg.exe"
           Copy-Item (Get-ChildItem ffmpeg-x -Recurse -Filter ffprobe.exe).FullName "$v\ffprobe.exe"
           Invoke-WebRequest $env:DENO_URL -OutFile deno.zip
           Expand-Archive deno.zip -DestinationPath $v -Force
-          Invoke-WebRequest "https://exiftool.org/exiftool-$($env:EXIFTOOL_VERSION)_64.zip" -OutFile exiftool.zip
+          $exifVer = (Invoke-WebRequest https://exiftool.org/ver.txt).Content.Trim()
+          Write-Host "exiftool: $exifVer"
+          Invoke-WebRequest "https://exiftool.org/exiftool-$($exifVer)_64.zip" -OutFile exiftool.zip
           Expand-Archive exiftool.zip -DestinationPath exiftool-x
           $root = (Get-ChildItem exiftool-x -Directory | Select-Object -First 1).FullName
           New-Item -ItemType Directory -Force "$v\exiftool" | Out-Null
