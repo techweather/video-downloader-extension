@@ -39,7 +39,7 @@ Who writes it:
 
 ### What the app does when woken
 
-- **Not running**: Windows starts `dlwithit.exe "dlwithit://wake"`. The app starts the engine straight away (before building the window) so the extension's retry 4 s later finds port 5555 open, and starts hidden in the tray, the same as the Mac app, which just launches on `dlwithit://wake`.
+- **Not running**: Windows starts `dlwithit.exe "dlwithit://wake"`. The app starts the engine straight away (before building the window) so the extension's retry 4 s later finds port 5555 open, then opens its window, as the Mac app does when `dlwithit://wake` launches it.
 - **Already running**: a second `dlwithit.exe` starts, finds the first one through `AppInstance.FindOrRegisterForKey("dlwithit-main")`, hands it the activation (`RedirectActivationToAsync`) and exits. The running app ignores `wake` (it's already serving the port).
 
 ### Risk: the 4-second wait

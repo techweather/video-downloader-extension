@@ -1,0 +1,137 @@
+# Windows build: engine (PyInstaller), app (WinUI 3), installer (Inno Setup).
+# DRAFT, written on a Mac and never run. Not pushed; Sean decides when.
+# Manual trigger only until the first green run, so it can't fail every push.
+name: windows-build
+
+on:
+  workflow_dispatch:
+
+env:
+  PYTHON_VERSION: "3.12"
+  DOTNET_VERSION: "8.0.x"
+  # Third-party binaries (windows/VENDOR.md). Check these when bumping.
+  FFMPEG_URL: https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n7.1-latest-win64-gpl-7.1.zip
+  DENO_URL: https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip
+  EXIFTOOL_VERSION: "13.10"   # TODO: confirm the current version on https://exiftool.org
+
+jobs:
+  engine:
+    name: Engine (tests + PyInstaller)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install engine dependencies
+        run: python -m pip install -r requirements-engine.txt
+
+      - name: Quick test suite
+        # The suite was written on macOS; this is its first Windows run. Kept
+        # non-blocking until it's green once, then remove continue-on-error.
+        continue-on-error: true
+        run: python -m pytest -q -m "not slow" --ignore=tests/test_real_downloads.py
+
+      - name: Fetch ffmpeg, deno, exiftool into windows\vendor
+        shell: pwsh
+        run: |
+          $v = "windows\vendor"
+          New-Item -ItemType Directory -Force $v | Out-Null
+          Invoke-WebRequest $env:FFMPEG_URL -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-x
+          Copy-Item (Get-ChildItem ffmpeg-x -Recurse -Filter ffmpeg.exe).FullName  "$v\ffmpeg.exe"
+          Copy-Item (Get-ChildItem ffmpeg-x -Recurse -Filter ffprobe.exe).FullName "$v\ffprobe.exe"
+          Invoke-WebRequest $env:DENO_URL -OutFile deno.zip
+          Expand-Archive deno.zip -DestinationPath $v -Force
+          Invoke-WebRequest "https://exiftool.org/exiftool-$($env:EXIFTOOL_VERSION)_64.zip" -OutFile exiftool.zip
+          Expand-Archive exiftool.zip -DestinationPath exiftool-x
+          $root = (Get-ChildItem exiftool-x -Directory | Select-Object -First 1).FullName
+          New-Item -ItemType Directory -Force "$v\exiftool" | Out-Null
+          Copy-Item (Get-ChildItem $root -Filter "exiftool*.exe").FullName "$v\exiftool\exiftool.exe"
+          Copy-Item "$root\exiftool_files" "$v\exiftool\exiftool_files" -Recurse
+          Get-ChildItem $v -Recurse -Depth 1 | Select-Object FullName, Length
+
+      - name: Build the engine
+        run: python -m PyInstaller --noconfirm engine_windows.spec
+
+      - name: Smoke test the built engine
+        shell: pwsh
+        run: |
+          $env:DLWITHIT_TOKEN = "ci-token"
+          $p = Start-Process dist\dlwithit-engine\dlwithit-engine.exe -PassThru -NoNewWindow
+          $ok = $false
+          foreach ($i in 1..60) {
+            Start-Sleep -Milliseconds 500
+            try {
+              $h = Invoke-RestMethod http://127.0.0.1:5555/health
+              if ($h.engine) { $ok = $true; break }
+            } catch {}
+          }
+          if (-not $ok) { Stop-Process $p -Force; throw "engine never answered /health" }
+          $state = Invoke-RestMethod http://127.0.0.1:5555/app/state -Headers @{ "X-Dlwithit-Token" = "ci-token" }
+          Write-Host "engine $($state.version), yt-dlp $($state.ytdlp_version)"
+          Invoke-RestMethod http://127.0.0.1:5555/app/shutdown -Method Post -Headers @{ "X-Dlwithit-Token" = "ci-token" } | Out-Null
+          if (-not $p.WaitForExit(10000)) { Stop-Process $p -Force; throw "engine didn't stop" }
+          if (-not (Test-Path "$env:LOCALAPPDATA\dlwithit\library.sqlite3")) { throw "no library in %LOCALAPPDATA%\dlwithit" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dlwithit-engine
+          path: dist/dlwithit-engine
+
+  app:
+    name: App (Core tests + WinUI 3 publish)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Core library tests
+        run: dotnet test windows/dlwithit.Core.Tests/dlwithit.Core.Tests.csproj -c Release
+
+      - name: Publish the app (x64, self-contained)
+        run: >
+          dotnet publish windows/dlwithit.App/dlwithit.App.csproj
+          -c Release -r win-x64 -p:Platform=x64 --self-contained true
+          -o dist/windows-app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dlwithit-app
+          path: dist/windows-app
+
+  installer:
+    name: Installer (Inno Setup)
+    needs: [engine, app]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: dlwithit-engine
+          path: dist/dlwithit-engine
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: dlwithit-app
+          path: dist/windows-app
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path version.py -Pattern '"(.+)"').Matches[0].Groups[1].Value
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DAppVersion=$version" windows\installer\dlwithit.iss
+          if ($LASTEXITCODE -ne 0) { throw "iscc failed" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dlwithit-setup
+          path: dist/dlwithit-setup-*.exe
