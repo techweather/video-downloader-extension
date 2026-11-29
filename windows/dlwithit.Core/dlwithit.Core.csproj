@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Everything in the Windows app that isn't Windows UI: the engine API client,
+    the live event stream, models and view models. Plain net8.0 with no NuGet
+    dependencies, so it builds and its tests run on any OS (dotnet test).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Dlwithit.Core</RootNamespace>
+    <AssemblyName>Dlwithit.Core</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Dlwithit.Core.Tests" />
+  </ItemGroup>
+
+</Project>
