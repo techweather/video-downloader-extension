@@ -34,7 +34,6 @@ public sealed partial class MainPage : Page
         InitializeComponent();
         _dialogs = new Dialogs(this, app.Platform);
 
-        GroupedItems.Source = _model.Groups;
         ApplyViewMode();
 
         _model.ContentChanged += Refresh;
@@ -62,7 +61,23 @@ public sealed partial class MainPage : Page
         StatusPanel.Visibility = connected ? Visibility.Collapsed : Visibility.Visible;
         if (!connected) ShowConnectionState();
 
-        if (connected) _model.ShowCollection(_collection);
+        if (connected)
+        {
+            // A fresh set of sections clears the views' selection; put ours back.
+            _syncingSelection = true;
+            _model.ShowCollection(_collection);
+            _syncingSelection = false;
+            if (_model.LastShowWasReset)
+            {
+                // A new set of sections: give both views a fresh grouped view of it.
+                var view = new Microsoft.UI.Xaml.Data.CollectionViewSource { IsSourceGrouped = true, Source = _model.Groups }.View;
+                _syncingSelection = true;
+                ItemList.ItemsSource = view;
+                ItemGallery.ItemsSource = view;
+                _syncingSelection = false;
+                DispatcherQueue.TryEnqueue(RestoreSelection);
+            }
+        }
         var empty = connected && _model.IsShownEmpty;
         EmptyPanel.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
         if (empty) (EmptyTitle.Text, EmptyBody.Text) = _model.EmptyText(_collection);
@@ -213,8 +228,35 @@ public sealed partial class MainPage : Page
 
     private void ApplyViewMode()
     {
-        ListToggle.IsChecked = _model.Prefs.ViewMode == ViewMode.List;
-        GalleryToggle.IsChecked = _model.Prefs.ViewMode == ViewMode.Gallery;
+        var gallery = _model.Prefs.ViewMode == ViewMode.Gallery;
+        ListToggle.IsChecked = !gallery;
+        GalleryToggle.IsChecked = gallery;
+        FillFitGroup.Visibility = gallery ? Visibility.Visible : Visibility.Collapsed;
+        FillToggle.IsChecked = _model.Prefs.GalleryFill;
+        FitToggle.IsChecked = !_model.Prefs.GalleryFill;
+    }
+
+    private void OnFillToggleClick(object sender, RoutedEventArgs e) => SetGalleryFill(true);
+    private void OnFitToggleClick(object sender, RoutedEventArgs e) => SetGalleryFill(false);
+
+    /// <summary>Gallery thumbnails: Fill crops each picture to its tile, Fit shows all of it (the Mac's Fill/Fit switch).</summary>
+    private void SetGalleryFill(bool fill)
+    {
+        _model.Prefs.GalleryFill = fill;
+        _model.Prefs.Save();
+        ApplyViewMode();
+        foreach (var image in FindImages(ItemGallery))
+            image.Stretch = fill ? Stretch.UniformToFill : Stretch.Uniform;
+    }
+
+    private static IEnumerable<Image> FindImages(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is Image { Tag: "card" } image) yield return image;
+            foreach (var nested in FindImages(child)) yield return nested;
+        }
     }
 
     private void OnListToggleClick(object sender, RoutedEventArgs e) => SetViewMode(ViewMode.List);
@@ -306,8 +348,8 @@ public sealed partial class MainPage : Page
     private void OnMoreMenuOpening(object sender, object e)
     {
         MoreMenu.Items.Clear();
-        AddItem(MoreMenu, "New Project…  Ctrl+Shift+N", () => _ = NewProjectAsync(), enabled: _model.IsConnected);
-        AddItem(MoreMenu, "Download Link…  Ctrl+L", OpenAddLink, enabled: _model.IsConnected);
+        AddItem(MoreMenu, "New Project…", () => _ = NewProjectAsync(), enabled: _model.IsConnected, shortcut: "Ctrl+Shift+N");
+        AddItem(MoreMenu, "Download Link…", OpenAddLink, enabled: _model.IsConnected, shortcut: "Ctrl+L");
         var recent = new MenuFlyoutSubItem { Text = "Open Recent Project", IsEnabled = _model.RecentProjects.Count > 0 };
         foreach (var project in _model.RecentProjects)
         {
@@ -318,19 +360,23 @@ public sealed partial class MainPage : Page
         MoreMenu.Items.Add(recent);
         AddItem(MoreMenu, "Close Project", _model.CloseProject, enabled: _model.CurrentProject is not null);
         MoreMenu.Items.Add(new MenuFlyoutSeparator());
-        AddItem(MoreMenu, "Clear Recent  Ctrl+K", _model.ClearFinished, enabled: _model.HasFinishedInList);
-        AddItem(MoreMenu, "Select All  Ctrl+A", SelectAll);
+        AddItem(MoreMenu, "Clear Recent", _model.ClearFinished, enabled: _model.HasFinishedInList, shortcut: "Ctrl+K");
+        AddItem(MoreMenu, "Select All", SelectAll, shortcut: "Ctrl+A");
         MoreMenu.Items.Add(new MenuFlyoutSeparator());
-        AddItem(MoreMenu, "Settings  Ctrl+,", _app.ShowSettings);
+        AddItem(MoreMenu, "Settings", _app.ShowSettings, shortcut: "Ctrl+,");
         AddItem(MoreMenu, "Quit dlwithit", _app.Quit);
     }
 
-    private static void AddItem(MenuFlyout menu, string text, Action action, string? glyph = null, bool enabled = true) =>
-        AddItem(menu.Items, text, action, glyph, enabled);
+    private static void AddItem(MenuFlyout menu, string text, Action action, string? glyph = null, bool enabled = true,
+                                string? shortcut = null) =>
+        AddItem(menu.Items, text, action, glyph, enabled, shortcut);
 
-    private static void AddItem(IList<MenuFlyoutItemBase> items, string text, Action action, string? glyph = null, bool enabled = true)
+    private static void AddItem(IList<MenuFlyoutItemBase> items, string text, Action action, string? glyph = null,
+                                bool enabled = true, string? shortcut = null)
     {
+        // The shortcut text sits right-aligned in the menu; the page's own accelerators do the work.
         var item = new MenuFlyoutItem { Text = text, IsEnabled = enabled };
+        if (shortcut is not null) item.KeyboardAcceleratorTextOverride = shortcut;
         if (glyph is not null) item.Icon = new FontIcon { Glyph = glyph };
         item.Click += (_, _) => action();
         items.Add(item);

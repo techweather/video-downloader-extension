@@ -16,7 +16,6 @@
     PreviewKeyDown="OnPagePreviewKeyDown">
 
     <Page.Resources>
-        <CollectionViewSource x:Name="GroupedItems" IsSourceGrouped="True" />
 
         <!-- One row in the list. Port of DownloadRow in DownloadViews.swift. -->
         <DataTemplate x:Key="RowTemplate" x:DataType="vm:ItemViewModel">
@@ -73,7 +72,7 @@
                 <Grid Height="112" CornerRadius="6" Opacity="{x:Bind Opacity, Mode=OneWay}"
                       Background="{ThemeResource ControlFillColorSecondaryBrush}">
                     <FontIcon Glyph="&#xE714;" FontSize="20" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                    <Image svc:Thumbnails.Source="{x:Bind ThumbnailKey, Mode=OneWay}" Loaded="OnCardImageLoaded" />
+                    <Image Tag="card" svc:Thumbnails.Source="{x:Bind ThumbnailKey, Mode=OneWay}" Loaded="OnCardImageLoaded" />
                     <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4" Padding="5,1"
                             CornerRadius="3" Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}"
                             Visibility="{x:Bind local:Show.IfText(Tag), Mode=OneWay}">
@@ -91,10 +90,14 @@
 
         <!-- Section header: "In Progress", "Finished · Clear", "12 items · Remove 2 Missing…". -->
         <DataTemplate x:Key="GroupHeaderTemplate" x:DataType="vm:ItemGroup">
-            <Grid>
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
                 <TextBlock Text="{x:Bind Header, Mode=OneWay}" Style="{StaticResource SectionHeader}"
-                           VerticalAlignment="Center" />
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
                     <HyperlinkButton Content="Clear" Click="OnClearClick" Padding="6,2"
                                      Visibility="{x:Bind ShowClear, Mode=OneWay}"
                                      ToolTipService.ToolTip="Clear finished downloads from Recent (Ctrl+K). They stay in Library." />
@@ -163,6 +166,19 @@
                         <ToggleButton x:Name="GalleryToggle" Click="OnGalleryToggleClick" BorderThickness="0" CornerRadius="0"
                                       ToolTipService.ToolTip="Gallery (Ctrl+2)" AutomationProperties.Name="Gallery">
                             <FontIcon Glyph="&#xF0E2;" FontSize="14" />
+                        </ToggleButton>
+                    </StackPanel>
+
+                    <!-- Gallery only: Fill | Fit thumbnails -->
+                    <StackPanel x:Name="FillFitGroup" Orientation="Horizontal" CornerRadius="4" BorderThickness="1"
+                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" Visibility="Collapsed">
+                        <ToggleButton x:Name="FillToggle" Click="OnFillToggleClick" BorderThickness="0" CornerRadius="0"
+                                      ToolTipService.ToolTip="Fill: crop each picture to its tile" AutomationProperties.Name="Fill">
+                            <FontIcon Glyph="&#xE740;" FontSize="14" />
+                        </ToggleButton>
+                        <ToggleButton x:Name="FitToggle" Click="OnFitToggleClick" BorderThickness="0" CornerRadius="0"
+                                      ToolTipService.ToolTip="Fit: show the whole picture" AutomationProperties.Name="Fit">
+                            <FontIcon Glyph="&#xE9A6;" FontSize="14" />
                         </ToggleButton>
                     </StackPanel>
 
@@ -255,20 +271,32 @@
                 </StackPanel>
 
                 <ListView x:Name="ItemList" SelectionMode="Extended" IsItemClickEnabled="False"
-                          ItemsSource="{x:Bind GroupedItems.View}" ItemTemplate="{StaticResource RowTemplate}"
+                          ItemTemplate="{StaticResource RowTemplate}"
                           SelectionChanged="OnSelectionChanged" DoubleTapped="OnItemDoubleTapped"
                           ContextRequested="OnItemsContextRequested" KeyDown="OnItemsKeyDown">
                     <ListView.GroupStyle>
-                        <GroupStyle HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
+                        <GroupStyle HeaderTemplate="{StaticResource GroupHeaderTemplate}">
+                            <GroupStyle.HeaderContainerStyle>
+                                <Style TargetType="ListViewHeaderItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                </Style>
+                            </GroupStyle.HeaderContainerStyle>
+                        </GroupStyle>
                     </ListView.GroupStyle>
                 </ListView>
 
                 <GridView x:Name="ItemGallery" SelectionMode="Extended" Visibility="Collapsed"
-                          ItemsSource="{x:Bind GroupedItems.View}" ItemTemplate="{StaticResource CardTemplate}"
+                          ItemTemplate="{StaticResource CardTemplate}"
                           SelectionChanged="OnSelectionChanged" DoubleTapped="OnItemDoubleTapped"
                           ContextRequested="OnItemsContextRequested" KeyDown="OnItemsKeyDown">
                     <GridView.GroupStyle>
-                        <GroupStyle HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
+                        <GroupStyle HeaderTemplate="{StaticResource GroupHeaderTemplate}">
+                            <GroupStyle.HeaderContainerStyle>
+                                <Style TargetType="GridViewHeaderItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                </Style>
+                            </GroupStyle.HeaderContainerStyle>
+                        </GroupStyle>
                     </GridView.GroupStyle>
                 </GridView>
             </Grid>
