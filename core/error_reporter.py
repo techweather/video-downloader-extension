@@ -33,6 +33,7 @@ def redact_paths(text: str) -> str:
 FRIENDLY_ERRORS = (
     ('cookies database', "Instagram needs your Firefox login, and dlwithit couldn't find it"),
     ('empty media response', "Instagram sent nothing back — the post may be private or removed"),
+    ('DRM protected', "This video is copy-protected (DRM) and can't be downloaded"),
     ('No video formats found', "The site didn't offer a downloadable video"),
     ('Unsupported URL', "No downloadable video found on this page"),
     ('only works when logged-in', "This video needs you to be logged in"),

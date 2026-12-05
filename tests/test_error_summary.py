@@ -44,6 +44,11 @@ def test_common_failures_read_as_plain_english():
         'The site refused the download (403)'
 
 
+def test_drm_protected():
+    assert summarize_error('ERROR: This format is DRM protected; Try selecting another format with --format') == \
+        "This video is copy-protected (DRM) and can't be downloaded"
+
+
 def test_instagram_failures():
     assert summarize_error("ERROR: could not find firefox cookies database in '/Users/x/Library'") == \
         "Instagram needs your Firefox login, and dlwithit couldn't find it"
