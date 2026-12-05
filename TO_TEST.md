@@ -40,13 +40,16 @@ Chrome: `chrome://extensions` › reload **dlwithit Connector**. Firefox: `about
 
 - [ ] **Open at login:** turn it on in Settings, then log out and back in. The app starts in the menu bar with no window.
 
-## 5. Windows (when there's a Windows machine)
+## 5. Windows (basement PC, DESKTOP-44SFRFS)
 
-Everything Windows was written on the Mac on 2026-11-29 and builds green in CI (GitHub Actions › windows-build: engine, app, installer) but has **never been launched**. Branch `claude/windows-prep`.
+Built and installed on the basement PC on 2026-12-05 (branch `claude/windows-fixes`, from `claude/windows-prep`). Claude ran the app, the engine and both extensions there over ssh; the log is `~/Coordinator/basement-pc/RESULTS.md`. Still needs your eyes and hands:
 
-- [ ] Read the "Open questions for Sean" at the end of NATIVE_UI_PLAN.md and answer the first one (VM first, or push and run the CI first).
-- [ ] Set up the Windows 11 ARM VM: [windows/BUILD.md](windows/BUILD.md) §1 (about an hour, mostly downloads).
-- [ ] Then hand it to Claude over ssh for the first build; your part is the first-run checklist in BUILD.md §3 (real clicks, browser prompts, the installer, sign out and in).
+- [ ] Tray icon: it shows, and its menu opens the window and quits.
+- [ ] A finished download shows a "Downloaded" notification.
+- [ ] Pick Images (Ctrl+Shift+1 in Chrome, Ctrl+F1 in Firefox) on any image-heavy page.
+- [ ] With the app quit, press Video Download: allow the "Open dlwithit?" browser prompt; the picker should open without a "couldn't connect" message.
+- [ ] Instagram through the extension while signed in to Firefox.
+- [ ] Uninstalling from Windows Settings › Apps leaves nothing behind; installing a newer build over the old one keeps your library.
 
 ## Checked by Claude (2026-11-03, in the Release build)
 
