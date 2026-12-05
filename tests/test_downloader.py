@@ -102,6 +102,20 @@ class TestDownloadWorker:
             result = download_worker.is_vimeo_embed_error(error_message, url)
             assert result == expected
 
+    def test_vimeo_logged_in_error_triggers_fallback(self, download_worker):
+        """vimeo.com page links now fail with a 'logged-in' error; retry them."""
+        msg = "ERROR: [vimeo] 76979871: The web client only works when logged-in. Use --cookies"
+        assert download_worker.is_vimeo_embed_error(msg, 'https://vimeo.com/76979871')
+
+    def test_vimeo_alternate_url(self, download_worker):
+        """Embed falls back to the page link, and the page link to the embed."""
+        alt = download_worker.vimeo_alternate_url
+        assert alt('https://player.vimeo.com/video/123', '123') == 'https://vimeo.com/123'
+        assert alt('https://vimeo.com/123', '123') == 'https://player.vimeo.com/video/123'
+        # Unlisted links keep their hash
+        assert alt('https://vimeo.com/123/abcdef1234', '123') == 'https://player.vimeo.com/video/123?h=abcdef1234'
+        assert alt('https://vimeo.com/123?h=abcdef1234', '123') == 'https://player.vimeo.com/video/123?h=abcdef1234'
+
     def test_vimeo_fallback_failed_error_wraps_original(self, download_worker):
         """When both embed and direct URL fail, wrap the error with friendly text."""
         original = Exception("ERROR: [vimeo] 1234567: HTTP Error 401: Unauthorized")

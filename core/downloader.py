@@ -643,12 +643,26 @@ class DownloadWorker(WorkerThread):
             'private' in error_lower,
             'embed' in error_lower and 'restricted' in error_lower,
             'not available' in error_lower and 'embed' in error_lower,
+            # vimeo.com page links now answer "web client only works when
+            # logged-in"; the player.vimeo.com link still works.
+            'logged-in' in error_lower or 'logged in' in error_lower,
         ]
         
         has_vimeo = any(vimeo_indicators)
         has_access_error = any(access_errors)
 
         return has_vimeo and has_access_error
+
+    def vimeo_alternate_url(self, url, vimeo_id):
+        """The other form of a Vimeo link: embed → vimeo.com page, page → embed."""
+        if 'player.vimeo.com' in url.lower():
+            return f"https://vimeo.com/{vimeo_id}"
+        # Unlisted videos carry a hash (vimeo.com/ID/HASH or ?h=HASH) the
+        # player link needs as ?h=.
+        m = re.search(r'vimeo\.com/(?:video/)?\d+/([0-9a-f]{6,})', url) or \
+            re.search(r'[?&]h=([0-9a-f]+)', url)
+        suffix = f"?h={m.group(1)}" if m else ''
+        return f"https://player.vimeo.com/video/{vimeo_id}{suffix}"
 
     def vimeo_fallback_failed_error(self, original_error):
         """Wrap a fallback-failed Vimeo embed error with user-friendly context.
@@ -1107,7 +1121,7 @@ class DownloadWorker(WorkerThread):
                             # Extract Vimeo ID and retry with direct URL
                             vimeo_id = self.extract_vimeo_id(download['url'], error_str)
                             if vimeo_id:
-                                fallback_url = f"https://vimeo.com/{vimeo_id}"
+                                fallback_url = self.vimeo_alternate_url(download['url'], vimeo_id)
                                 
                                 try:
                                     # Update status to show retry
@@ -1283,7 +1297,7 @@ class DownloadWorker(WorkerThread):
                             # Extract Vimeo ID and retry with direct URL
                             vimeo_id = self.extract_vimeo_id(download['url'], error_str)
                             if vimeo_id:
-                                fallback_url = f"https://vimeo.com/{vimeo_id}"
+                                fallback_url = self.vimeo_alternate_url(download['url'], vimeo_id)
                                 
                                 try:
                                     # Update status to show retry
