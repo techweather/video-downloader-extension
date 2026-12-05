@@ -21,10 +21,9 @@ public sealed class TrayIcon : IDisposable
     public TrayIcon(Action togglePanel, Action openWindow, Action quit)
     {
         var menu = new MenuFlyout();
-        var open = new MenuFlyoutItem { Text = "Open dlwithit" };
-        open.Click += (_, _) => openWindow();
-        var exit = new MenuFlyoutItem { Text = "Quit dlwithit" };
-        exit.Click += (_, _) => quit();
+        // The native popup menu runs each item's Command; Click never fires there.
+        var open = new MenuFlyoutItem { Text = "Open dlwithit", Command = new RelayCommand(openWindow) };
+        var exit = new MenuFlyoutItem { Text = "Quit dlwithit", Command = new RelayCommand(quit) };
         menu.Items.Add(open);
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(exit);
