@@ -611,6 +611,20 @@ chrome.runtime.onMessage.addListener((message, sender) => {
   }
 });
 
+// Polls the engine's /health until it answers or ~12 s pass. A cold start
+// (first launch, slower PCs) can take longer than a fixed wait.
+async function waitForEngine(timeoutMs = 12000) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    try {
+      const r = await fetch('http://127.0.0.1:5555/health');
+      if (r.ok) return true;
+    } catch {}
+    await new Promise(r => setTimeout(r, 400));
+  }
+  return false;
+}
+
 // Opens dlwithit via URL scheme, shows a toast while waiting, then retries fn().
 // Throws if the retry also fails (caller handles final error).
 async function withAutoLaunch(fn, tabId) {
@@ -626,7 +640,7 @@ async function withAutoLaunch(fn, tabId) {
     // Show a toast in the page while waiting
     showPageUI(tabId, { toast: DLWITHIT_TOASTS.launching });
 
-    await new Promise(r => setTimeout(r, 4000));
+    await waitForEngine();
 
     // Remove toast
     showPageUI(tabId, { toast: null });

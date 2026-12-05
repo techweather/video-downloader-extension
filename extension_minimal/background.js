@@ -791,6 +791,20 @@ browser.runtime.onMessage.addListener((message, sender) => {
   }
 });
 
+// Polls the engine's /health until it answers or ~12 s pass. A cold start
+// (first launch, slower PCs) can take longer than a fixed wait.
+async function waitForEngine(timeoutMs = 12000) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    try {
+      const r = await fetch('http://127.0.0.1:5555/health');
+      if (r.ok) return true;
+    } catch {}
+    await new Promise(r => setTimeout(r, 400));
+  }
+  return false;
+}
+
 // Opens dlwithit via URL scheme to trigger macOS auto-launch.
 async function tryLaunchApp() {
   try {
@@ -813,7 +827,7 @@ async function sendToNativeApp(data, tabId) {
   } catch {
     await tryLaunchApp();
     showPageUI(tabId, { toast: DLWITHIT_TOASTS.launching });
-    await new Promise(r => setTimeout(r, 4000));
+    await waitForEngine();
     showPageUI(tabId, { toast: null });
     try {
       await post();
