@@ -37,6 +37,8 @@ public sealed partial class PanelWindow : Window
             p.IsAlwaysOnTop = true;
         }
         AppWindow.IsShownInSwitchers = false;
+        // Esc closes the panel, like a menu.
+        Root.KeyDown += (_, e) => { if (e.Key == Windows.System.VirtualKey.Escape) { e.Handled = true; Hide(); } };
         ActiveList.ItemsSource = _active;
         FinishedList.ItemsSource = _finished;
 
@@ -70,6 +72,9 @@ public sealed partial class PanelWindow : Window
             area.X + area.Width - w - margin, area.Y + area.Height - h - margin, w, h));
         AppWindow.Show();
         Activate();
+        // The tray click lets this process take the foreground; without it the panel
+        // can show without focus and then never hears that you clicked elsewhere.
+        SetForegroundWindow(hwnd);
     }
 
     private void Refresh()
@@ -133,4 +138,7 @@ public sealed partial class PanelWindow : Window
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(nint hwnd);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(nint hwnd);
 }
