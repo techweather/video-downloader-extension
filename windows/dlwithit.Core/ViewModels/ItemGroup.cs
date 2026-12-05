@@ -47,5 +47,8 @@ public sealed class ItemGroup(string key) : ObservableCollection<ItemViewModel>
     }
 
     public bool ShowRemoveMissing => MissingCount > 0;
+
+    /// <summary>What a screen reader says for the section.</summary>
+    public override string ToString() => Header;
     public string RemoveMissingLabel => $"Remove {MissingCount} Missing…";
 }

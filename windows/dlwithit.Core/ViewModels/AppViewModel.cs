@@ -324,62 +324,80 @@ public sealed class AppViewModel : ObservableObject
     // MARK: - The visible list
 
     /// <summary>The sections the list and gallery show; see ShowCollection.</summary>
-    public ObservableCollection<ItemGroup> Groups { get; } = [];
+    /// <summary>
+    /// Replaced by a new collection (with new sections) whenever the set of sections
+    /// changes — see ShowCollection — so the views must re-read it then.
+    /// </summary>
+    public ObservableCollection<ItemGroup> Groups { get; private set; } = [];
 
     private Collection _shown = Collection.Recent;
     public Collection Shown => _shown;
+
+    private string _shownShape = "";
+
+    /// <summary>True when the last ShowCollection started the sections afresh (the views lose their selection).</summary>
+    public bool LastShowWasReset { get; private set; }
 
     /// <summary>Recompute what the content area shows for `c`, keeping row view models by id.</summary>
     public void ShowCollection(Collection c)
     {
         _shown = c;
         var items = Items(c).Sorted(Prefs.SortKey, Prefs.SortAscending);
+        var sections = new List<(string Key, string Header, List<DisplayItem> Items, bool ShowClear, int Missing)>();
         if (c.Kind == Collection.Kinds.Recent)
         {
             // Recent keeps what's running apart from what's done, with Clear on the latter.
             var active = items.Where(i => i.IsActive).ToList();
             var finished = items.Where(i => !i.IsActive).ToList();
-            SyncGroup(ItemGroup.ActiveKey, "In Progress", active, 0);
-            SyncGroup(ItemGroup.FinishedKey, "Finished", finished, active.Count > 0 ? 1 : 0, showClear: true);
-            RemoveGroup(ItemGroup.AllKey);
+            if (active.Count > 0) sections.Add((ItemGroup.ActiveKey, "In Progress", active, false, 0));
+            if (finished.Count > 0) sections.Add((ItemGroup.FinishedKey, "Finished", finished, true, 0));
+        }
+        else if (items.Count > 0)
+        {
+            sections.Add((ItemGroup.AllKey, items.Count == 1 ? "1 item" : $"{items.Count} items", items, false,
+                          items.Count(i => i.IsMissing)));
+        }
+
+        // WinUI's grouped list draws gaps and drops rows when its sections are moved,
+        // added or emptied in place. When the collection, the sort or the set of
+        // sections changes, start again with fresh sections (one Reset for the list);
+        // otherwise update rows in place, so progress doesn't redraw the whole list.
+        var shape = $"{c.Key}|{Prefs.SortKey}|{Prefs.SortAscending}|{string.Join(",", sections.Select(x => x.Key))}";
+        LastShowWasReset = shape != _shownShape;
+        if (LastShowWasReset)
+        {
+            // New sections in a new collection: the old ones are never touched again,
+            // so a view still holding them can't trip over a change.
+            _shownShape = shape;
+            var reuse = Groups.SelectMany(g => g).GroupBy(vm => vm.Id).ToDictionary(g => g.Key, g => g.First());
+            var fresh = new ObservableCollection<ItemGroup>();
+            foreach (var (key, header, list, showClear, missing) in sections)
+            {
+                var group = new ItemGroup(key) { Header = header, ShowClear = showClear && HasFinishedInList, MissingCount = missing };
+                foreach (var item in list)
+                {
+                    if (reuse.TryGetValue(item.Id, out var vm)) vm.Update(item); else vm = new ItemViewModel(item);
+                    group.Add(vm);
+                }
+                fresh.Add(group);
+            }
+            Groups = fresh;
         }
         else
         {
-            RemoveGroup(ItemGroup.ActiveKey);
-            RemoveGroup(ItemGroup.FinishedKey);
-            SyncGroup(ItemGroup.AllKey, items.Count == 1 ? "1 item" : $"{items.Count} items", items, 0,
-                      missing: items.Count(i => i.IsMissing));
+            foreach (var (key, header, list, showClear, missing) in sections)
+            {
+                var group = Groups.First(g => g.Key == key);
+                CollectionSync.Sync(group, list);
+                group.Header = header;
+                group.ShowClear = showClear && HasFinishedInList;
+                group.MissingCount = missing;
+            }
         }
         OnPropertyChanged(nameof(IsShownEmpty));
     }
 
     public bool IsShownEmpty => Groups.All(g => g.Count == 0);
-
-    private void SyncGroup(string key, string header, List<DisplayItem> items, int position,
-                           bool showClear = false, int missing = 0)
-    {
-        var group = Groups.FirstOrDefault(g => g.Key == key);
-        if (items.Count == 0)
-        {
-            if (group is not null) Groups.Remove(group);
-            return;
-        }
-        if (group is null)
-        {
-            group = new ItemGroup(key);
-            Groups.Insert(Math.Min(position, Groups.Count), group);
-        }
-        group.Header = header;
-        group.ShowClear = showClear && HasFinishedInList;
-        group.MissingCount = missing;
-        CollectionSync.Sync(group, items);
-    }
-
-    private void RemoveGroup(string key)
-    {
-        var group = Groups.FirstOrDefault(g => g.Key == key);
-        if (group is not null) Groups.Remove(group);
-    }
 
     /// <summary>Title for the window and the content header.</summary>
     public string TitleOf(Collection c) =>

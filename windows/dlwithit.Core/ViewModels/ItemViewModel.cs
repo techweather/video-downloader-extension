@@ -40,6 +40,9 @@ public sealed class ItemViewModel(DisplayItem item) : ObservableObject
     }
 
     public string Title => _item.Title;
+
+    /// <summary>What a screen reader says for the row or card (otherwise it reads the class name).</summary>
+    public override string ToString() => _item.Title;
     public string Detail => _item.Detail;
     public bool IsDetailError => _item.IsFailed || _item.IsMissing;
     public string Source => _item.Source;

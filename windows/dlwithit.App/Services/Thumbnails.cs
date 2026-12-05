@@ -19,6 +19,23 @@ public static class Thumbnails
     public static string? GetSource(DependencyObject d) => (string?)d.GetValue(SourceProperty);
     public static void SetSource(DependencyObject d, string? value) => d.SetValue(SourceProperty, value);
 
+    private static readonly SemaphoreSlim Gate = new(4);
+
+    /// <summary>The shell's thumbnail of the file at `path`, read on a worker thread.</summary>
+    private static async Task<StorageItemThumbnail?> LoadAsync(string path)
+    {
+        await Gate.WaitAsync();
+        try
+        {
+            return await Task.Run(async () =>
+            {
+                var file = await StorageFile.GetFileFromPathAsync(path);
+                return await file.GetThumbnailAsync(ThumbnailMode.SingleItem, 320, ThumbnailOptions.ResizeThumbnail);
+            });
+        }
+        finally { Gate.Release(); }
+    }
+
     private static async void OnSourceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is not Image image) return;
@@ -33,13 +50,26 @@ public static class Thumbnails
         }
         try
         {
-            var file = await StorageFile.GetFileFromPathAsync(key);
-            using var thumb = await file.GetThumbnailAsync(ThumbnailMode.SingleItem, 320,
-                                                           ThumbnailOptions.ResizeThumbnail);
-            if (thumb is null || GetSource(image) != key) return;   // a newer key arrived meanwhile
-            var bitmap = new BitmapImage();
-            await bitmap.SetSourceAsync(thumb);
-            if (GetSource(image) == key) image.Source = bitmap;
+            // A file that was just written often has no thumbnail yet, and the shell
+            // answers with the generic file icon. Keep the placeholder and ask again.
+            foreach (var wait in new[] { 0, 1500, 4000, 10000 })
+            {
+                if (wait > 0) await Task.Delay(wait);
+                if (GetSource(image) != key) return;   // a newer key arrived meanwhile
+                // Ask the shell off the UI thread, a few at a time: calling it while the
+                // list is building its rows crashed the app when a whole list redrew.
+                var thumb = await LoadAsync(key);
+                if (thumb is null) return;
+                using (thumb)
+                {
+                    if (GetSource(image) != key) return;
+                    if (thumb.Type == ThumbnailType.Icon) continue;   // still no picture: the placeholder stays
+                    var bitmap = new BitmapImage();
+                    await bitmap.SetSourceAsync(thumb);
+                    if (GetSource(image) == key) image.Source = bitmap;
+                    return;
+                }
+            }
         }
         catch (Exception)
         {
