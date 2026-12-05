@@ -25,12 +25,14 @@
   "commands": {
     "pick-images": {
       "suggested_key": {
+        "default": "Ctrl+Shift+1",
         "mac": "Command+MacCtrl+1"
       },
       "description": "Image Picker"
     },
     "download-video": {
       "suggested_key": {
+        "default": "Ctrl+Shift+2",
         "mac": "Command+MacCtrl+2"
       },
       "description": "Video Download"
