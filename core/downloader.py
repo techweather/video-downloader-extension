@@ -121,6 +121,12 @@ def is_flat_playlist(info):
             any(e and e.get('_type') in ('url', 'url_transparent') for e in info.get('entries') or []))
 
 
+def is_photo_entry(entry):
+    """True for a fully read playlist entry with nothing to download — a photo in an Instagram carousel."""
+    # yt-dlp read it and found an empty format list (only with ignore_no_formats_error).
+    return 'formats' in entry and not entry['formats'] and not entry.get('url')
+
+
 def flat_entries_usable(info):
     """True if a quick flat list can go straight to the picker.
 
@@ -737,11 +743,13 @@ class DownloadWorker(WorkerThread):
         """
         if flat:
             with yt_dlp.YoutubeDL({'quiet': True, 'logger': logger,
-                                   'extract_flat': 'in_playlist'}) as ydl:
+                                   'extract_flat': 'in_playlist',
+                                   'ignore_no_formats_error': True}) as ydl:
                 info = ydl.extract_info(url, download=False)
             if not is_flat_playlist(info) or flat_entries_usable(info):
                 return info
-        with yt_dlp.YoutubeDL({'quiet': True, 'logger': logger}) as ydl:
+        with yt_dlp.YoutubeDL({'quiet': True, 'logger': logger,
+                               'ignore_no_formats_error': True}) as ydl:
             return ydl.extract_info(url, download=False)
 
     def _emit_playlist_if_multi(self, download, info):
@@ -763,6 +771,15 @@ class DownloadWorker(WorkerThread):
         for i, entry in enumerate(entries):
             if entry:  # Some entries might be None for unavailable videos
                 entry['playlist_index'] = i + 1  # yt-dlp uses 1-based indexing
+
+        # A carousel mixes photos and videos; yt-dlp has nothing to download
+        # for the photos, so the picker lists only the videos (each keeps its
+        # place in the post, so the right one downloads).
+        entries = [e for e in entries if e and not is_photo_entry(e)]
+        if not entries:
+            raise Exception(
+                "This post only has photos. Use Pick Images in the browser "
+                "extension to save them.")
 
         # Format playlist entries for video selector
         videos = []

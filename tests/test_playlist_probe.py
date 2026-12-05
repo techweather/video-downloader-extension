@@ -112,6 +112,24 @@ class TestPlaylistDetection:
 
         assert [v['title'] for v in self.emitted[0][1]['videos']] == ['A', 'C']
 
+    def test_carousel_photos_are_left_out(self, worker):
+        """An Instagram carousel's photos have an empty format list; only videos reach the picker."""
+        photo = {'id': 'p', 'title': 'Post', 'formats': [], 'webpage_url': 'https://www.instagram.com/p/X/'}
+        video = {'id': 'v', 'title': 'Post', 'formats': [{'format_id': '1'}], 'url': 'https://cdn/x.mp4',
+                 'webpage_url': 'https://www.instagram.com/p/X/', 'ie_key': 'Instagram'}
+        info = {'_type': 'playlist', 'entries': [photo, dict(photo), video, dict(photo), dict(video)]}
+        assert worker._emit_playlist_if_multi({'id': 'a', 'url': 'u'}, info) is True
+
+        videos = self.emitted[0][1]['videos']
+        assert [v['playlist_index'] for v in videos] == [3, 5]  # their place in the post
+        assert videos[0]['url'] == 'https://www.instagram.com/p/X/'
+
+    def test_photo_only_carousel_says_so(self, worker):
+        photo = {'id': 'p', 'title': 'Post', 'formats': []}
+        info = {'_type': 'playlist', 'entries': [photo, dict(photo)]}
+        with pytest.raises(Exception, match='only has photos'):
+            worker._emit_playlist_if_multi({'id': 'a', 'url': 'u'}, info)
+
     def test_playlist_index_is_one_based(self, worker):
         info = {'_type': 'playlist', 'entries': [self.entry('1', 'A'), self.entry('2', 'B')]}
         worker._emit_playlist_if_multi({'id': 'a', 'url': 'u'}, info)
