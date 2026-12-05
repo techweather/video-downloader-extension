@@ -42,14 +42,16 @@ Chrome: `chrome://extensions` › reload **dlwithit Connector**. Firefox: `about
 
 ## 5. Windows (basement PC, DESKTOP-44SFRFS)
 
-Built and installed on the basement PC on 2026-12-05 (branch `claude/windows-fixes`, from `claude/windows-prep`). Claude ran the app, the engine and both extensions there over ssh; the log is `~/Coordinator/basement-pc/RESULTS.md`. Still needs your eyes and hands:
+Built and installed on the basement PC (branch `claude/windows-fixes`). Claude has already checked a lot there by remote control: views, menus, Settings, Projects, tray icon and panel, the "Downloaded" notification, Pick Images in Chrome, the video picker, Error Details, window size kept, uninstall and reinstall. The log is `~/Coordinator/basement-pc/RESULTS.md`. Still needs your hands:
 
-- [ ] Tray icon: it shows, and its menu opens the window and quits.
-- [ ] A finished download shows a "Downloaded" notification.
-- [ ] Pick Images (Ctrl+Shift+1 in Chrome, Ctrl+F1 in Firefox) on any image-heavy page.
-- [ ] With the app quit, press Video Download: allow the "Open dlwithit?" browser prompt; the picker should open without a "couldn't connect" message.
-- [ ] Instagram through the extension while signed in to Firefox.
-- [ ] Uninstalling from Windows Settings › Apps leaves nothing behind; installing a newer build over the old one keeps your library.
+- [ ] Look the app over for 2 minutes: Recent, Library, List and Gallery, the More and Sort menus. Anything that looks off next to the Mac app?
+- [ ] Copy any video link, click in the app window, press Ctrl+V: it should start downloading.
+- [ ] Settings › Check Now: it says you're up to date (or names a newer version) without an error.
+- [ ] Quit dlwithit from the tray, then press Video Download in Chrome (Ctrl+Shift+2): allow "Open dlwithit?"; the picker should open without a "couldn't connect" message.
+- [ ] In Firefox: Pick Images (Ctrl+F1) on any image-heavy page, then Video Download (Ctrl+F2) on an Instagram post while signed in.
+- [ ] Turn on Settings › Open at login, restart the PC: dlwithit should be in the tray, with no window.
+
+Known gap: dragging a box to select cards in Gallery works on the Mac but not yet on Windows (click, Ctrl-click and Shift-click do work).
 
 ## Checked by Claude (2026-11-03, in the Release build)
 
