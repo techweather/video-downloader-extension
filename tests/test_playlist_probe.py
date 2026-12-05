@@ -122,7 +122,9 @@ class TestPlaylistDetection:
 
         videos = self.emitted[0][1]['videos']
         assert [v['playlist_index'] for v in videos] == [3, 5]  # their place in the post
-        assert videos[0]['url'] == 'https://www.instagram.com/p/X/'
+        # Each video gets its own link, so the engine's de-duplication keeps both
+        assert [v['url'] for v in videos] == ['https://www.instagram.com/p/X/?img_index=3',
+                                              'https://www.instagram.com/p/X/?img_index=5']
 
     def test_photo_only_carousel_says_so(self, worker):
         photo = {'id': 'p', 'title': 'Post', 'formats': []}

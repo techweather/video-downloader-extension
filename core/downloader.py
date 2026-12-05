@@ -5,6 +5,7 @@ Download worker and core downloading functionality for Media Downloader App
 import os
 import requests
 import re
+from collections import Counter
 from pathlib import Path
 from datetime import datetime
 from urllib.parse import urlparse, unquote
@@ -119,6 +120,14 @@ def is_flat_playlist(info):
     """True if `info` is a playlist whose entries yt-dlp only listed, without reading them."""
     return (info.get('_type') == 'playlist' and
             any(e and e.get('_type') in ('url', 'url_transparent') for e in info.get('entries') or []))
+
+
+def with_query_param(url, key, value):
+    """`url` with one query parameter set (added or replaced)."""
+    from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
+    parts = urlsplit(url)
+    query = [(k, v) for k, v in parse_qsl(parts.query) if k != key] + [(key, str(value))]
+    return urlunsplit(parts._replace(query=urlencode(query)))
 
 
 def is_photo_entry(entry):
@@ -831,6 +840,16 @@ class DownloadWorker(WorkerThread):
                 'original_title': title,
                 'playlist_index': entry.get('playlist_index')
             })
+
+        # Carousel videos all point at the same post; give each its own
+        # img_index (Instagram's own "item N" link) so the engine's
+        # de-duplication doesn't fold them into one. playlist_index still
+        # decides which item downloads.
+        url_counts = Counter(v['url'] for v in videos)
+        for v in videos:
+            if (url_counts[v['url']] > 1 and 'instagram.com' in str(v['url'])
+                    and v.get('playlist_index')):
+                v['url'] = with_query_param(v['url'], 'img_index', v['playlist_index'])
 
         # Create playlist data structure similar to video-list from extension
         playlist_data = {
