@@ -16,8 +16,11 @@ public sealed class Notifications : IDisposable
         try
         {
             AppNotificationManager.Default.NotificationInvoked += (_, _) => Clicked?.Invoke();
-            // Unpackaged apps can register directly (Windows App SDK 1.3+).
-            AppNotificationManager.Default.Register();
+            // Unpackaged apps can register directly. Naming the app keeps Windows from
+            // listing the sender as "Dlwithit"; the icon is the app's own.
+            var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "dlwithit.ico");
+            try { AppNotificationManager.Default.Register("dlwithit", new Uri(icon)); }
+            catch (Exception) { AppNotificationManager.Default.Register(); }
             _registered = true;
         }
         catch (Exception)
