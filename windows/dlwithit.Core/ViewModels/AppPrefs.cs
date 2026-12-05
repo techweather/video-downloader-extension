@@ -21,6 +21,9 @@ public sealed class AppPrefs
     /// <summary>Show the notification-area icon; closing the window then keeps dlwithit running there.</summary>
     public bool ShowInTray { get; set; } = true;
     public bool NotifyWhenDone { get; set; } = true;
+    /// <summary>Where the main window was last: x, y, width, height in screen pixels (null until it has moved or closed once).</summary>
+    public int[]? WindowBounds { get; set; }
+    public bool WindowMaximized { get; set; }
 
     [JsonIgnore] public string? FilePath { get; private set; }
 

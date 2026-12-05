@@ -121,6 +121,7 @@ public partial class App : Application
     {
         if (_quitting) return;
         _quitting = true;
+        _main?.RememberBounds();
         Model.Prefs.Save();
         Model.Shutdown();
         _launcher.StopIfOwned(Model.Client);

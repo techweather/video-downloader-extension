@@ -26,7 +26,7 @@ public sealed partial class MainWindow : Window
         ApplyBackdrop();
 
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "dlwithit.ico"));
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(Scale(860), Scale(580)));
+        if (!RestoreBounds()) AppWindow.Resize(new Windows.Graphics.SizeInt32(Scale(860), Scale(580)));
         if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
             presenter.PreferredMinimumWidth = Scale(620);
@@ -47,13 +47,45 @@ public sealed partial class MainWindow : Window
     public void ShowAndActivate()
     {
         AppWindow.Show();
+        if (_maximizeOnFirstShow)
+        {
+            _maximizeOnFirstShow = false;
+            if (_app.Model.Prefs.WindowMaximized && AppWindow.Presenter is OverlappedPresenter op) op.Maximize();
+        }
         if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } p) p.Restore();
         Activate();
         SetForegroundWindow(Hwnd);
     }
 
+    /// <summary>Reopen where it was last, like the Mac window, if that spot is still on a screen.</summary>
+    private bool RestoreBounds()
+    {
+        if (_app.Model.Prefs.WindowBounds is not [var x, var y, var w, var h] || w < 200 || h < 150) return false;
+        var rect = new Windows.Graphics.RectInt32(x, y, w, h);
+        var area = DisplayArea.GetFromRect(rect, DisplayAreaFallback.None);
+        if (area is null) return false;   // that monitor is gone
+        AppWindow.MoveAndResize(rect);
+        return true;
+    }
+
+    private bool _maximizeOnFirstShow = true;
+
+    /// <summary>Note the window's place for next time (called on close and quit).</summary>
+    public void RememberBounds()
+    {
+        if (AppWindow.Presenter is not OverlappedPresenter p || p.State == OverlappedPresenterState.Minimized) return;
+        _app.Model.Prefs.WindowMaximized = p.State == OverlappedPresenterState.Maximized;
+        if (p.State == OverlappedPresenterState.Restored)
+        {
+            var pos = AppWindow.Position; var size = AppWindow.Size;
+            _app.Model.Prefs.WindowBounds = [pos.X, pos.Y, size.Width, size.Height];
+        }
+    }
+
     private void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
+        RememberBounds();
+        _app.Model.Prefs.Save();
         if (_app.KeepsRunningWhenClosed)
         {
             // Keep running in the notification area; Quit lives in its menu.
