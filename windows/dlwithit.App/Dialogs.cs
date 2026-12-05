@@ -52,13 +52,14 @@ public sealed class Dialogs(FrameworkElement host, IPlatform platform)
         var vm = new ErrorDetailsViewModel(item, model);
         var details = new TextBox
         {
-            Text = vm.Details,
-            IsReadOnly = true,
-            TextWrapping = TextWrapping.Wrap,
+            // AcceptsReturn before Text: a single-line TextBox keeps only the first line.
             AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            IsReadOnly = true,
             FontFamily = new FontFamily("Cascadia Mono, Consolas"),
             FontSize = 12,
             Height = 220,
+            Text = vm.Details,
         };
         ScrollViewer.SetVerticalScrollBarVisibility(details, ScrollBarVisibility.Auto);
         var failed = new TextBlock
