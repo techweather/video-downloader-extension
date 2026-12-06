@@ -85,8 +85,10 @@ public sealed class AppViewModel : ObservableObject
 
     /// <summary>A job left an active state (done, failed, cancelled, skipped).</summary>
     public event Action<Job>? JobFinished;
-    /// <summary>Something wants the window: the first download, a new pick, a notification click.</summary>
+    /// <summary>Something wants the window: the first download, a notification click.</summary>
     public event Action? AttentionNeeded;
+    /// <summary>A page sent videos to choose from: the picker needs the user, so the window comes to the front.</summary>
+    public event Action? ChoiceNeeded;
     /// <summary>The first pick changed: show, refresh or close the picker.</summary>
     public event Action? PicksChanged;
     /// <summary>Title and message for an error dialog.</summary>
@@ -176,7 +178,7 @@ public sealed class AppViewModel : ObservableObject
                 Connection = ConnectionState.Connected;
                 _ = RefreshLibraryAsync();
                 PicksChanged?.Invoke();
-                if (Picks.Count > 0) AttentionNeeded?.Invoke();
+                if (Picks.Count > 0) ChoiceNeeded?.Invoke();
                 break;
 
             case EngineEvent.JobChanged { Job: var job }:
@@ -212,7 +214,7 @@ public sealed class AppViewModel : ObservableObject
                 else
                 {
                     Picks.Add(pick);
-                    AttentionNeeded?.Invoke();
+                    ChoiceNeeded?.Invoke();
                 }
                 PicksChanged?.Invoke();
                 break;

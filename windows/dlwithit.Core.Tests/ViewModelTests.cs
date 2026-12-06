@@ -200,6 +200,21 @@ public class AppViewModelTests
     }
 
     [Fact]
+    public void New_pick_asks_for_a_choice_not_plain_attention()
+    {
+        var m = Make.Model();
+        int choice = 0, attention = 0;
+        m.ChoiceNeeded += () => choice++;
+        m.AttentionNeeded += () => attention++;
+        m.Apply(new EngineEvent.Snapshot(Make.Snapshot()));
+        var pick = JsonSerializer.Deserialize<Pick>(Samples.Pick, EngineJson.Options)!;
+        m.Apply(new EngineEvent.PickChanged(pick));
+        m.Apply(new EngineEvent.PickChanged(pick));   // an update to the same pick doesn't ask again
+        Assert.Equal(1, choice);
+        Assert.Equal(0, attention);
+    }
+
+    [Fact]
     public void Cleared_jobs_are_not_added()
     {
         var m = Make.Model();

@@ -48,7 +48,8 @@ public partial class App : Application
         {
             if (Model.Prefs.NotifyWhenDone && !(_main?.IsForeground ?? false)) _notifications.JobFinished(job);
         };
-        Model.AttentionNeeded += ShowMainWindow;
+        Model.AttentionNeeded += () => ShowMainWindow();
+        Model.ChoiceNeeded += () => ShowMainWindow(bringToFront: true);
         Model.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(AppViewModel.StatusLine) && _tray is not null)
@@ -58,7 +59,7 @@ public partial class App : Application
         // Start the engine before any window: the extension retries 4 s after a wake link.
         Model.Start();
 
-        _notifications.Clicked += () => _main?.DispatcherQueue.TryEnqueue(ShowMainWindow);
+        _notifications.Clicked += () => _main?.DispatcherQueue.TryEnqueue(() => ShowMainWindow());
         _notifications.Register();
         SetTrayVisible(prefs.ShowInTray);
 
@@ -80,10 +81,12 @@ public partial class App : Application
         });
     }
 
-    public void ShowMainWindow()
+    /// <summary>bringToFront: come forward even while the user is in another app (the picker
+    /// needs a choice). Otherwise Windows may only flash the taskbar button.</summary>
+    public void ShowMainWindow(bool bringToFront = false)
     {
         _main ??= new MainWindow(this);
-        _main.ShowAndActivate();
+        _main.ShowAndActivate(bringToFront);
     }
 
     public void ShowSettings()
@@ -105,7 +108,7 @@ public partial class App : Application
     public void SetTrayVisible(bool visible)
     {
         if (visible && _tray is null)
-            _tray = new TrayIcon(TogglePanel, ShowMainWindow, Quit);
+            _tray = new TrayIcon(TogglePanel, () => ShowMainWindow(), Quit);
         else if (!visible && _tray is not null)
         {
             _tray.Dispose();

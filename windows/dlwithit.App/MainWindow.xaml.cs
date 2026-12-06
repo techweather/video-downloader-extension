@@ -44,7 +44,7 @@ public sealed partial class MainWindow : Window
     /// <summary>Is this the window the user is in? (Notifications only show when it isn't.)</summary>
     public bool IsForeground => AppWindow.IsVisible && GetForegroundWindow() == Hwnd;
 
-    public void ShowAndActivate()
+    public void ShowAndActivate(bool bringToFront = false)
     {
         AppWindow.Show();
         if (_maximizeOnFirstShow)
@@ -54,7 +54,29 @@ public sealed partial class MainWindow : Window
         }
         if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } p) p.Restore();
         Activate();
-        SetForegroundWindow(Hwnd);
+        if (bringToFront) BringToFront();
+        else SetForegroundWindow(Hwnd);
+    }
+
+    // Windows only lets the app you're in hand over the front; a background app asking
+    // just flashes its taskbar button. Joining the front window's input for a moment
+    // lifts that, so the picker can come forward while you're in the browser.
+    private void BringToFront()
+    {
+        var fg = GetForegroundWindow();
+        if (fg == Hwnd) return;
+        uint fgThread = GetWindowThreadProcessId(fg, out _);
+        uint me = GetCurrentThreadId();
+        bool attached = fgThread != 0 && fgThread != me && AttachThreadInput(me, fgThread, true);
+        try
+        {
+            BringWindowToTop(Hwnd);
+            SetForegroundWindow(Hwnd);
+        }
+        finally
+        {
+            if (attached) AttachThreadInput(me, fgThread, false);
+        }
     }
 
     /// <summary>Reopen where it was last, like the Mac window, if that spot is still on a screen.</summary>
@@ -122,4 +144,18 @@ public sealed partial class MainWindow : Window
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
     private static extern bool SetForegroundWindow(nint hwnd);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(nint hwnd, out uint processId);
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)] bool attach);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool BringWindowToTop(nint hwnd);
 }
