@@ -44,6 +44,7 @@ Chrome: `chrome://extensions` › reload **dlwithit Connector**. Firefox: `about
 
 Built and installed on the basement PC (branch `claude/windows-fixes`). Claude has already checked a lot there by remote control: views, menus, Settings, Projects, tray icon and panel, the "Downloaded" notification, Pick Images in Chrome, the video picker, Error Details, window size kept, uninstall and reinstall. The log is `~/Coordinator/basement-pc/RESULTS.md`. Still needs your hands:
 
+- [ ] First, add the extensions to your own browsers (Claude's tests used throwaway browser windows). Chrome: open `chrome://extensions`, turn on Developer mode (top right), click Load unpacked, pick `C:\src\dlwithit\extension_chrome`. Firefox: open `about:debugging#/runtime/this-firefox`, click Load Temporary Add-on, pick `C:\src\dlwithit\extension_minimal\manifest.json` (Firefox removes it when it closes, until the store version exists).
 - [ ] Look the app over for 2 minutes: Recent, Library, List and Gallery, the More and Sort menus. Anything that looks off next to the Mac app?
 - [ ] Copy any video link, click in the app window, press Ctrl+V: it should start downloading.
 - [ ] Settings › Check Now: it says you're up to date (or names a newer version) without an error.
