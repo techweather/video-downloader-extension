@@ -284,7 +284,8 @@ function setScanBanner(tabId, text) {
   showPageUI(tabId, { banner: text });
 }
 
-function triggerCombinedVideoDownload(tab) {
+// afterWake: this run follows a wake, so don't wake again if the app still can't be reached.
+function triggerCombinedVideoDownload(tab, afterWake = false) {
   if (scanningTabs.has(tab.id)) {
     showPageUI(tab.id, { toast: DLWITHIT_TOASTS.stillScanning });
     return;
@@ -724,8 +725,16 @@ function triggerCombinedVideoDownload(tab) {
       .catch(async () => {
         scanningTabs.delete(tab.id);
         setScanBanner(tab.id, null);
-        await tryLaunchApp();
-        showPageUI(tab.id, { toast: DLWITHIT_TOASTS.launchedTryAgain });
+        if (afterWake) {
+          showPageUI(tab.id, { toast: DLWITHIT_TOASTS.cantConnect });
+          return;
+        }
+        showPageUI(tab.id, { toast: DLWITHIT_TOASTS.launching });
+        const up = await wakeApp(tab.id);
+        showPageUI(tab.id, { toast: null });
+        // Once the app is up, run the scan again so one key press is enough.
+        if (up) triggerCombinedVideoDownload(tab, true);
+        else showPageUI(tab.id, { toast: DLWITHIT_TOASTS.cantConnect });
       });
     }
   });
@@ -805,12 +814,20 @@ async function waitForEngine(timeoutMs = 12000) {
   return false;
 }
 
-// Opens dlwithit via URL scheme to trigger macOS auto-launch.
-async function tryLaunchApp() {
-  try {
-    const t = await browser.tabs.create({ url: 'dlwithit://wake', active: false });
-    setTimeout(() => browser.tabs.remove(t.id).catch(() => {}), 1500);
-  } catch {}
+// Opens dlwithit through its dlwithit:// link and waits up to 30 s for it to answer.
+// The link opens in a tab in front that stays open until the app answers: the
+// browser's first-time "open dlwithit?" prompt lives in that tab, and a hidden tab
+// closed after 1.5 s never showed it (found on Windows). Then the page's tab
+// comes back to the front. Returns true if the app answered.
+async function wakeApp(returnTabId) {
+  let t = null;
+  try { t = await browser.tabs.create({ url: 'dlwithit://wake', active: true }); } catch {}
+  const up = await waitForEngine(30000);
+  if (t) {
+    browser.tabs.remove(t.id).catch(() => {});
+    if (returnTabId != null) browser.tabs.update(returnTabId, { active: true }).catch(() => {});
+  }
+  return up;
 }
 
 // Send data to native app. tabId, when given, is where the "couldn't connect"
@@ -825,9 +842,8 @@ async function sendToNativeApp(data, tabId) {
   try {
     await post();
   } catch {
-    await tryLaunchApp();
     showPageUI(tabId, { toast: DLWITHIT_TOASTS.launching });
-    await waitForEngine();
+    await wakeApp(tabId);
     showPageUI(tabId, { toast: null });
     try {
       await post();

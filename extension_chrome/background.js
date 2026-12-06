@@ -625,26 +625,31 @@ async function waitForEngine(timeoutMs = 12000) {
   return false;
 }
 
-// Opens dlwithit via URL scheme, shows a toast while waiting, then retries fn().
-// Throws if the retry also fails (caller handles final error).
+// Opens dlwithit through its dlwithit:// link and waits up to 30 s for it to answer.
+// The link opens in a tab in front that stays open until the app answers: the
+// browser's first-time "Open dlwithit?" prompt lives in that tab, and a hidden tab
+// closed after 1.5 s never showed it (found on Windows). Then the page's tab
+// comes back to the front. Returns true if the app answered.
+async function wakeApp(returnTabId) {
+  let t = null;
+  try { t = await chrome.tabs.create({ url: 'dlwithit://wake', active: true }); } catch {}
+  const up = await waitForEngine(30000);
+  if (t) {
+    chrome.tabs.remove(t.id).catch(() => {});
+    if (returnTabId != null) chrome.tabs.update(returnTabId, { active: true }).catch(() => {});
+  }
+  return up;
+}
+
+// Runs fn(); if the app isn't running, wakes it (toast in the page meanwhile) and
+// retries once. Throws if the retry also fails (caller handles final error).
 async function withAutoLaunch(fn, tabId) {
   try {
     return await fn();
   } catch {
-    // Trigger macOS to launch the app
-    try {
-      const t = await chrome.tabs.create({ url: 'dlwithit://wake', active: false });
-      setTimeout(() => chrome.tabs.remove(t.id).catch(() => {}), 1500);
-    } catch {}
-
-    // Show a toast in the page while waiting
     showPageUI(tabId, { toast: DLWITHIT_TOASTS.launching });
-
-    await waitForEngine();
-
-    // Remove toast
+    await wakeApp(tabId);
     showPageUI(tabId, { toast: null });
-
     return await fn();
   }
 }
