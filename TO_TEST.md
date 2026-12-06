@@ -47,7 +47,7 @@ Built and installed on the basement PC (branch `claude/windows-fixes`). Claude h
 - [ ] Reload both extensions to pick up the wake fix. Chrome: `chrome://extensions` › dlwithit › the circular Reload arrow. Firefox: `about:debugging#/runtime/this-firefox` › dlwithit › Reload.
 - [ ] Quit dlwithit from the tray. In Chrome, press Ctrl+Shift+2 on a video page: a tab opens with "Open dlwithit?" — click Open. The app should start, the tab closes and the download goes through. (Chrome asks every time the app isn't running; Firefox offers "Always allow".)
 - [ ] With dlwithit in the tray and the browser in front, press Video Download on a page with several videos (an Instagram post, apple.com/apple-vision-pro): the picker should come to the front by itself.
-- [ ] Mac: the same wake change is in the Mac extensions. Quit dlwithit, press Video Download in Chrome: a tab flashes up, then the app opens and the download goes through.
+- [ ] Mac, cold start: `dlwithit://` on your Mac still opens the old 1.0.0 app in /Applications, so replace that copy with the new build first. Then quit dlwithit and press Video Download in Chrome: a tab shows "Open dlwithit?" (Claude saw it appear) — click Open dlwithit; the app should start and the download go through.
 
 Known gap: dragging a box to select cards in Gallery works on the Mac but not yet on Windows (click, Ctrl-click and Shift-click do work).
 
