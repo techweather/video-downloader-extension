@@ -44,9 +44,10 @@ Chrome: `chrome://extensions` › reload **dlwithit Connector**. Firefox: `about
 
 Built and installed on the basement PC (branch `claude/windows-fixes`). Claude has already checked a lot there by remote control: views, menus, Settings, Projects, tray icon and panel, the "Downloaded" notification, Pick Images in Chrome, the video picker, Error Details, window size kept, uninstall and reinstall. The log is `~/Coordinator/basement-pc/RESULTS.md`. Still needs your hands:
 
-- [ ] First, add the extensions to your own browsers (Claude's tests used throwaway browser windows). Chrome: open `chrome://extensions`, turn on Developer mode (top right), click Load unpacked, pick `C:\src\dlwithit\extension_chrome`. Firefox: open `about:debugging#/runtime/this-firefox`, click Load Temporary Add-on, pick `C:\src\dlwithit\extension_minimal\manifest.json` (Firefox removes it when it closes, until the store version exists).
-- [ ] Quit dlwithit from the tray, then press Video Download in Chrome (Ctrl+Shift+2): allow "Open dlwithit?"; the picker should open without a "couldn't connect" message.
-- [ ] In Firefox: Pick Images (Ctrl+F1) on any image-heavy page, then Video Download (Ctrl+F2) on an Instagram post while signed in.
+- [ ] Reload both extensions to pick up the wake fix. Chrome: `chrome://extensions` › dlwithit › the circular Reload arrow. Firefox: `about:debugging#/runtime/this-firefox` › dlwithit › Reload.
+- [ ] Quit dlwithit from the tray. In Chrome, press Ctrl+Shift+2 on a video page: a tab opens with "Open dlwithit?" — click Open. The app should start, the tab closes and the download goes through. (Chrome asks every time the app isn't running; Firefox offers "Always allow".)
+- [ ] With dlwithit in the tray and the browser in front, press Video Download on a page with several videos (an Instagram post, apple.com/apple-vision-pro): the picker should come to the front by itself.
+- [ ] Mac: the same wake change is in the Mac extensions. Quit dlwithit, press Video Download in Chrome: a tab flashes up, then the app opens and the download goes through.
 
 Known gap: dragging a box to select cards in Gallery works on the Mac but not yet on Windows (click, Ctrl-click and Shift-click do work).
 
