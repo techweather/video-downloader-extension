@@ -45,6 +45,8 @@ final class AppModel {
     /// Called on job events the app should react to beyond redrawing (notifications, window).
     var onJobFinished: ((Job) -> Void)?
     var onAttentionNeeded: (() -> Void)?
+    /// A page sent videos to choose from: the picker sheet needs the user, so the window comes to the front.
+    var onChoiceNeeded: (() -> Void)?
 
     // MARK: - Connecting
 
@@ -106,7 +108,7 @@ final class AppModel {
             ytdlpVersion = snap.ytdlpVersion
             connection = .connected
             refreshLibrary()
-            if !picks.isEmpty { onAttentionNeeded?() }
+            if !picks.isEmpty { onChoiceNeeded?() }
 
         case .job(let job):
             let previous = jobs.first { $0.id == job.id }
@@ -132,7 +134,7 @@ final class AppModel {
                 picks[i] = pick
             } else {
                 picks.append(pick)
-                onAttentionNeeded?()
+                onChoiceNeeded?()
             }
 
         case .pickClosed(let id):

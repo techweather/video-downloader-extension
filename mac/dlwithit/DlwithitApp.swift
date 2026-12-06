@@ -89,6 +89,17 @@ private struct WindowOpener: View {
                     openWindow(id: "main")
                     NSApp.activate()
                 }
+                model.onChoiceNeeded = {
+                    openWindow(id: "main")
+                    NSApp.activate()
+                    // Since macOS 14, activate() is only a request and is turned down while
+                    // you're in the browser. Putting the window in front anyway (without
+                    // taking the keyboard) still shows the picker over the page.
+                    DispatchQueue.main.async {
+                        NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }?
+                            .orderFrontRegardless()
+                    }
+                }
             }
     }
 }
